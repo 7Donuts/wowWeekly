@@ -11,10 +11,11 @@
 <meta property="og:description" content="Your level 60 companion for WoW: Forever. Goals, reputations, Legacy Points, gearing, recipes, PvP and collections.">
 <meta property="og:image" content="https://agenda.7donuts.dev/img/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#111510">
+<meta name="theme-color" content="#120e09">
 <link rel="icon" type="image/svg+xml" href="img/forever-mark.svg">
 <link rel="preload" href="fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="forever.css?v=1.0.0">
+<link rel="preload" href="fonts/alegreya-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="forever.css?v=2.0.0">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -22,90 +23,80 @@
 <header class="site-header">
   <div class="site-wrap header-inner">
     <a class="brand" href="#top" aria-label="The Azeroth Agenda: Forever, top of page">
-      <img src="img/forever-mark.svg" alt="" width="34" height="41">
-      <span>The Azeroth Agenda<small>WoW: <b>Forever</b> · level 60 companion</small></span>
+      <span class="brand-icon"><img src="img/forever-mark.svg" alt="" width="30" height="36"></span>
+      <span class="brand-text"><span class="brand-name">The Azeroth Agenda</span><span class="brand-note">World of Warcraft · Forever</span></span>
     </a>
     <button class="icon-btn nav-toggle" id="fv-nav-toggle" aria-expanded="false" aria-controls="fv-nav" title="Menu"><i class="ph ph-list"></i></button>
     <nav class="site-nav" id="fv-nav" aria-label="Sections">
-      <a href="#plan">Your plan</a>
+      <a href="#plan">Your Plan</a>
       <a href="#legacy">Legacy</a>
       <a href="#reputation">Reputation</a>
       <a href="#gear">Gear</a>
       <a href="#pvp">PvP</a>
       <a href="#crafting">Crafting</a>
       <a href="#collections">Collections</a>
-      <a class="nav-back" href="index.html"><i class="ph ph-arrow-left"></i>Retail agenda</a>
+      <a class="nav-back" href="index.html"><i class="ph ph-arrow-left"></i>Retail Agenda</a>
     </nav>
   </div>
 </header>
 
-<main id="main">
+<main id="main" class="site-wrap main-col">
 <div id="fv-app">
 
 <!-- ── HERO ─────────────────────────────────────────────────────────────── -->
-<section class="hero" id="top">
-  <div class="hero-landscape" aria-hidden="true"></div>
-  <div class="site-wrap hero-grid">
-    <div class="hero-copy">
-      <div class="eyebrow">World of Warcraft: Forever · Level 60</div>
-      <h1>Sixty is where the <span>adventure</span> begins.</h1>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-shield-check"></i><span></span></div>
-      <p class="hero-lede">Reputations, recipes, attunements, the Tier 0.5 questline, a fishing contest every Sunday. The classic endgame was never only about the next drop.</p>
-      <p class="hero-description">Pick what you are working towards, tick it off as you go, and keep a separate plan for every 60 on your account. Legacy Points are tracked account-wide, the way the game counts them.</p>
-      <div class="hero-actions">
-        <a class="button" href="#plan"><i class="ph ph-list-checks"></i>Start your plan</a>
-        <a class="button quiet" href="#gear"><i class="ph ph-sword"></i>The gearing path</a>
-      </div>
-      <p class="hero-footnote">Forever is still adding content. Every fact here carries a mark: <span class="conf conf-forever">Forever</span> confirmed, <span class="conf conf-classic">Classic</span> carried over from 1.12, or <span class="conf conf-check">Verify</span> where sources disagree.</p>
+<section class="frame hero" id="top" aria-labelledby="fv-hero-title">
+  <div class="hero-copy">
+    <p class="label">World of Warcraft · Forever · Level 60</p>
+    <h1 id="fv-hero-title" class="gilt">Sixty is where<br>the adventure begins.</h1>
+    <p class="hero-lede">Reputations, recipes, attunements, the Tier 0.5 questline, a fishing contest every Sunday. The classic endgame was never only about the next drop.</p>
+    <p class="hero-description">Pick what you are working towards, tick it off as you go, and keep a separate plan for every 60 on your account. Legacy Points are tracked account-wide, the way the game counts them.</p>
+    <div class="hero-actions">
+      <a class="button" href="#plan">Start Your Plan</a>
+      <a class="button quiet" href="#gear">The Gearing Path</a>
     </div>
-
-    <aside class="studded char-panel" aria-labelledby="fv-char-name">
-      <div class="panel-emblem"><i class="ph-fill ph-crown-simple"></i></div>
-      <div class="eyebrow">Your level 60</div>
-      <h2 id="fv-char-name">Adventurer</h2>
-      <div class="char-sub" id="fv-char-sub"></div>
-      <div class="char-switch">
-        <label class="sr-only" for="fv-char-select">Character</label>
-        <select class="select" id="fv-char-select"></select>
-        <button class="icon-btn" id="fv-char-edit" title="Edit this character"><i class="ph ph-pencil-simple"></i></button>
-        <button class="icon-btn" id="fv-char-add" title="Add another level 60"><i class="ph ph-user-plus"></i></button>
-      </div>
-      <div class="panel-stats" id="fv-stats"></div>
-      <div class="panel-foot">
-        Saved in this browser. Signed in on the <a href="index.html">Agenda</a>? It syncs to your other devices whenever you open it.<br>
-        <a href="#" id="fv-backup-open" onclick="return false"><i class="ph ph-floppy-disk"></i> Back up or restore</a>
-      </div>
-    </aside>
+    <p class="hero-footnote">Forever is still adding content. Every fact here carries a seal: <span class="conf conf-forever">Forever</span> confirmed, <span class="conf conf-classic">Classic</span> carried over from 1.12, or <span class="conf conf-check">Verify</span> where sources disagree.</p>
   </div>
 </section>
 
-<div class="value-strip">
-  <ul class="site-wrap">
-    <li><i class="ph ph-target"></i>Goals you choose</li>
-    <li><i class="ph ph-shield-star"></i>Every reputation</li>
-    <li><i class="ph ph-sparkle"></i>Legacy, account-wide</li>
-    <li><i class="ph ph-treasure-chest"></i>Beyond the gear grind</li>
-  </ul>
-</div>
+<!-- ── CHARACTER ────────────────────────────────────────────────────────── -->
+<section class="frame char-bar" aria-labelledby="fv-char-name">
+  <div class="char-id">
+    <div class="character-art"><img id="fv-char-art" src="img/forever/renders/human-warrior.webp" alt="" width="64" height="120"></div>
+    <div>
+      <p class="label">Your level 60</p>
+      <h2 class="title" id="fv-char-name">Adventurer</h2>
+      <div class="char-sub" id="fv-char-sub"></div>
+    </div>
+  </div>
+  <div class="char-tools">
+    <div class="char-switch">
+      <label class="sr-only" for="fv-char-select">Character</label>
+      <select class="select" id="fv-char-select"></select>
+      <button class="icon-btn" id="fv-char-edit" title="Edit this character"><i class="ph ph-pencil-simple"></i></button>
+      <button class="icon-btn" id="fv-char-add" title="Add another level 60"><i class="ph ph-user-plus"></i></button>
+    </div>
+    <p class="panel-foot">Saved in this browser. Signed in on the <a href="index.html">Agenda</a>? It syncs to your other devices whenever you open it. <a href="#" id="fv-backup-open" onclick="return false">Back up or restore</a></p>
+  </div>
+</section>
+
+<section class="frame census" id="fv-stats" aria-label="Your progress"></section>
 
 <!-- ── PLAN ─────────────────────────────────────────────────────────────── -->
 <section class="section" id="plan">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow">Your plan</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-compass"></i><span></span></div>
-      <h2>The path from 60 to raid-ready</h2>
-      <p>The order most guides agree on. Work down it, or pin the parts you care about to your goals and ignore the rest.</p>
-    </div>
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/inv_misc_map_01.jpg" alt="" width="52" height="52">
+      <div><p class="label">Your plan</p><h2 class="title">The path from 60 to raid-ready</h2><p>The order most guides agree on. Work down it, or pin the parts you care about to your goals and ignore the rest.</p></div>
+    </header>
     <div class="plan-grid">
-      <div id="fv-path" style="display:grid;gap:18px"></div>
-      <aside class="studded goal-board">
-        <div class="goal-board-head"><h3><i class="ph ph-target"></i> Your goals</h3><span class="eyebrow spectral" style="margin:0">This character</span></div>
+      <div id="fv-path" class="path-list"></div>
+      <aside class="parch goal-board" aria-labelledby="fv-goals-title">
+        <div class="goal-board-head"><p class="label">Quest log · this character</p><h3 class="ptitle" id="fv-goals-title">Your Goals</h3></div>
         <ul class="checklist" id="fv-goals"></ul>
         <form class="goal-add" id="fv-goal-form">
           <label class="sr-only" for="fv-goal-input">Add your own goal</label>
           <input class="input" id="fv-goal-input" maxlength="140" placeholder="Your own goal: farm 20 Black Lotus…">
-          <button class="button small spectral" type="submit"><i class="ph ph-plus"></i>Add</button>
+          <button class="button small" type="submit">Add</button>
         </form>
       </aside>
     </div>
@@ -113,47 +104,41 @@
 </section>
 
 <!-- ── LEGACY ───────────────────────────────────────────────────────────── -->
-<section class="section alt" id="legacy">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow spectral">The Forever twist</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-sparkle"></i><span></span></div>
-      <h2>Legacy Points</h2>
-      <p>Forever's account-wide progression. Challenges earn points; points unlock perks for every character and a cosmetic reward track. Ticks here count for your whole account.</p>
-    </div>
+<section class="section" id="legacy">
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/spell_holy_holybolt.jpg" alt="" width="52" height="52">
+      <div><p class="label">The Forever twist</p><h2 class="title">Legacy Points</h2><p>Forever's account-wide progression. Challenges earn points; points unlock perks for every character and a cosmetic reward track. Ticks here count for your whole account.</p></div>
+    </header>
     <div class="legacy-summary"><span class="big" id="fv-legacy-points">0</span><span class="muted">points earned, by the challenges you have ticked below</span></div>
     <div class="legacy-track" id="fv-legacy-track"></div>
     <div id="fv-legacy-notes"></div>
     <div class="grid-2" id="fv-legacy-cats"></div>
     <div class="sub-heading"><h3>The three perk trees</h3><p>Seven perks each, ranks shown in brackets.</p></div>
     <div class="grid-3" id="fv-legacy-trees"></div>
-    <div class="callout spectral" id="fv-legacy-build"></div>
+    <div class="callout legacy" id="fv-legacy-build"></div>
   </div>
 </section>
 
 <!-- ── REPUTATION ───────────────────────────────────────────────────────── -->
 <section class="section" id="reputation">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow">Reputation</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-shield-star"></i><span></span></div>
-      <h2>The factions worth your evenings</h2>
-      <p>Set your standing as you go. Each card says why the faction matters, the fastest way up, and what each tier buys you.</p>
-    </div>
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/inv_misc_book_09.jpg" alt="" width="52" height="52">
+      <div><p class="label">Reputation</p><h2 class="title">The factions worth your evenings</h2><p>Set your standing as you go. Each card says why the faction matters, the fastest way up, and what each tier buys you.</p></div>
+    </header>
     <div class="toolbar"><div class="chips" id="fv-rep-chips"></div></div>
     <div class="grid-auto" id="fv-reps"></div>
   </div>
 </section>
 
 <!-- ── GEAR ─────────────────────────────────────────────────────────────── -->
-<section class="section alt" id="gear">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow">Gearing up</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-sword"></i><span></span></div>
-      <h2>The cheapest road to a full set</h2>
-      <p>Dungeons first, crafted pieces second, reputation and PvP to fill the gaps, raids last. Then the pre-raid list for your class, Tier 0 and 0.5, and the raids themselves.</p>
-    </div>
+<section class="section" id="gear">
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/inv_chest_chain_05.jpg" alt="" width="52" height="52">
+      <div><p class="label">Gearing up</p><h2 class="title">The cheapest road to a full set</h2><p>Dungeons first, crafted pieces second, reputation and PvP to fill the gaps, raids last. Then the pre-raid list for your class, Tier 0 and 0.5, and the raids themselves.</p></div>
+    </header>
 
     <div class="steps-line" id="fv-gear-path"></div>
 
@@ -185,13 +170,11 @@
 
 <!-- ── PVP ──────────────────────────────────────────────────────────────── -->
 <section class="section" id="pvp">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow">Player versus player</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-crosshair"></i><span></span></div>
-      <h2>Honor, ranks and battleground reputations</h2>
-      <p>Battlegrounds are also three reputations, each with its own quartermaster and some of the best pre-raid gear in the game.</p>
-    </div>
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/ability_warrior_battleshout.jpg" alt="" width="52" height="52">
+      <div><p class="label">Player versus player</p><h2 class="title">Honor, ranks and battleground reputations</h2><p>Battlegrounds are also three reputations, each with its own quartermaster and some of the best pre-raid gear in the game.</p></div>
+    </header>
     <div id="fv-pvp-notes"></div>
     <div class="grid-3" id="fv-bgs"></div>
     <div class="sub-heading"><h3>The rank ladder</h3><p>What each rank unlocks at the officer's quartermaster.</p></div>
@@ -202,14 +185,12 @@
 </section>
 
 <!-- ── CRAFTING ─────────────────────────────────────────────────────────── -->
-<section class="section alt" id="crafting">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow">Professions</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-hammer"></i><span></span></div>
-      <h2>Recipes no trainer will teach you</h2>
-      <p>The world-drop, reputation and quest recipes that make a crafter worth whispering, and the profession pairings that pay for your consumables.</p>
-    </div>
+<section class="section" id="crafting">
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/trade_blacksmithing.jpg" alt="" width="52" height="52">
+      <div><p class="label">Professions</p><h2 class="title">Recipes no trainer will teach you</h2><p>The world-drop, reputation and quest recipes that make a crafter worth whispering, and the profession pairings that pay for your consumables.</p></div>
+    </header>
     <div class="grid-3" id="fv-prof-pairs"></div>
     <div class="sub-heading"><h3>Rare and world-drop recipes</h3><p>Tick the ones you have learned; set the rest as goals.</p></div>
     <div class="toolbar">
@@ -224,13 +205,11 @@
 
 <!-- ── COLLECTIONS ──────────────────────────────────────────────────────── -->
 <section class="section" id="collections">
-  <div class="site-wrap">
-    <div class="section-heading">
-      <div class="eyebrow">Beyond the gear grind</div>
-      <div class="ornament" aria-hidden="true"><span></span><i class="ph ph-paw-print"></i><span></span></div>
-      <h2>Fishing, pets, toys and side quests</h2>
-      <p>The things the game does best at 60 that never show up on a loot list.</p>
-    </div>
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/trade_fishing.jpg" alt="" width="52" height="52">
+      <div><p class="label">Beyond the gear grind</p><h2 class="title">Fishing, pets, toys and side quests</h2><p>The things the game does best at 60 that never show up on a loot list.</p></div>
+    </header>
 
     <div class="sub-heading"><h3><i class="ph ph-fish"></i> Fishing</h3><p>A weekly contest, a legendary angler, and a few catches people still talk about.</p></div>
     <div class="grid-3" id="fv-fishing"></div>
@@ -248,20 +227,26 @@
 </main>
 
 <footer class="site-footer">
-  <a class="footer-brand" href="#top"><img src="img/forever-mark.svg" alt="" width="24" height="29">The Azeroth Agenda</a>
-  <p>A companion for World of Warcraft: Forever, last checked against the sources below on <span id="fv-updated"></span>. Forever changes with each content release, and where guides disagree this page says so rather than guessing. Not affiliated with Blizzard Entertainment.</p>
-  <nav>
-    <a href="index.html">Retail weekly agenda</a>
-    <a href="events.html">Event calendar</a>
-    <a href="https://tabard.7donuts.dev" target="_blank" rel="noopener">Tabard</a>
-    <a href="changelog.html">Changelog</a>
-    <a href="https://ko-fi.com/7donuts" target="_blank" rel="noopener">Support</a>
-  </nav>
-  <div class="site-wrap sources" id="fv-sources"></div>
+  <div class="site-wrap">
+    <div class="footer-top">
+      <a class="footer-brand" href="#top">The Azeroth Agenda · Forever</a>
+      <nav class="footer-links" aria-label="More">
+        <a href="index.html">Retail weekly agenda</a>
+        <a href="events.html">Event calendar</a>
+        <a href="https://campfire.7donuts.dev" target="_blank" rel="noopener">Campfire</a>
+        <a href="https://tabard.7donuts.dev" target="_blank" rel="noopener">Tabard</a>
+        <a href="changelog.html">Changelog</a>
+        <a href="https://ko-fi.com/7donuts" target="_blank" rel="noopener">Support</a>
+      </nav>
+    </div>
+    <p class="footer-note">A companion for World of Warcraft: Forever, last checked against the sources below on <span id="fv-updated"></span>. Forever changes with each content release, and where guides disagree this page says so rather than guessing.</p>
+    <div class="sources" id="fv-sources"></div>
+    <p class="footer-note">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment in the United States and/or other countries. These terms and all related materials, logos and images are copyright Blizzard Entertainment. This site is in no way associated with or endorsed by Blizzard Entertainment.</p>
+  </div>
 </footer>
 
 <!-- ── DIALOGS ──────────────────────────────────────────────────────────── -->
-<dialog class="studded" id="fv-char-dialog" aria-labelledby="fv-char-dialog-title">
+<dialog class="frame" id="fv-char-dialog" aria-labelledby="fv-char-dialog-title">
   <form id="fv-char-form">
     <h3 id="fv-char-dialog-title">Add a level 60</h3>
     <div class="form-row"><label for="fv-char-input">Name</label><input class="input" id="fv-char-input" maxlength="24" autocomplete="off"></div>
@@ -277,7 +262,7 @@
   </form>
 </dialog>
 
-<dialog class="studded" id="fv-backup-dialog" aria-labelledby="fv-backup-title">
+<dialog class="frame" id="fv-backup-dialog" aria-labelledby="fv-backup-title">
   <h3 id="fv-backup-title">Back up or restore</h3>
   <p class="muted" style="font-size:13px">Copy this to keep a backup of every character and your Legacy ticks. To restore, paste a backup over it and press Restore.</p>
   <label class="sr-only" for="fv-backup-text">Backup</label>
@@ -293,7 +278,7 @@
 
 <div class="toast" id="fv-toast" role="status" aria-live="polite"></div>
 
-<script src="js/data-forever.js?v=1.0.0"></script>
-<script src="js/forever.js?v=1.0.0"></script>
+<script src="js/data-forever.js?v=2.0.0"></script>
+<script src="js/forever.js?v=2.0.0"></script>
 </body>
 </html>

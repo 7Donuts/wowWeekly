@@ -22,16 +22,18 @@
 const FOREVER = {
   updated: '19 December 2026 (patch 1.60.1)',
 
+  /* render: a Blizzard Fan Site Kit class render in img/forever/renders/, one
+     per class (the page does not ask for race). */
   classes: [
-    { id: 'warrior', name: 'Warrior', color: '#C79C6E' },
-    { id: 'paladin', name: 'Paladin', color: '#F58CBA' },
-    { id: 'hunter', name: 'Hunter', color: '#ABD473' },
-    { id: 'rogue', name: 'Rogue', color: '#FFF569' },
-    { id: 'priest', name: 'Priest', color: '#FFFFFF' },
-    { id: 'shaman', name: 'Shaman', color: '#3F97FF' },
-    { id: 'mage', name: 'Mage', color: '#69CCF0' },
-    { id: 'warlock', name: 'Warlock', color: '#9482C9' },
-    { id: 'druid', name: 'Druid', color: '#FF7D0A' },
+    { id: 'warrior', name: 'Warrior', color: '#C79C6E', render: 'human-warrior' },
+    { id: 'paladin', name: 'Paladin', color: '#F58CBA', render: 'human-paladin' },
+    { id: 'hunter', name: 'Hunter', color: '#ABD473', render: 'nightelf-hunter' },
+    { id: 'rogue', name: 'Rogue', color: '#FFF569', render: 'human-rogue' },
+    { id: 'priest', name: 'Priest', color: '#FFFFFF', render: 'nightelf-priest' },
+    { id: 'shaman', name: 'Shaman', color: '#3F97FF', render: 'orc-shaman' },
+    { id: 'mage', name: 'Mage', color: '#69CCF0', render: 'human-mage' },
+    { id: 'warlock', name: 'Warlock', color: '#9482C9', render: 'gnome-warlock' },
+    { id: 'druid', name: 'Druid', color: '#FF7D0A', render: 'tauren-druid' },
   ],
 
   /* ── THE PATH ───────────────────────────────────────────────────────────── */

@@ -11,7 +11,7 @@ const VERSIONS = [
   {
     version: 'v3.3.0',
     date: 'December 19, 2026',
-    summary: 'A WoW: Forever level 60 companion: goals, reputations, Legacy Points, gearing, PvP, recipes and collections, in Tabard\'s classic look',
+    summary: 'A WoW: Forever level 60 companion: goals, reputations, Legacy Points, gearing, PvP, recipes and collections, in Campfire\'s vanilla look',
     entries: [
       { type: 'new', text: 'The Forever companion, at /forever', detail: 'A separate page for WoW: Forever characters at level 60. It covers the path from 60 to raid-ready, every reputation worth grinding, the Tier 0 and Tier 0.5 route, pre-raid lists for all nine classes, the raids that are actually live (Onyxia, Hyjal Summit, Barrow Deeps), the season-based PvP ladder, world-drop and reputation recipes, the fishing contest, pets, toys, mounts and the side quests and secrets worth doing.' },
       { type: 'new', text: 'Goals you choose, per character', detail: 'Press Goal on anything on the page (a reputation, a recipe, a pet, a BiS piece) to pin it to that character\'s list, or write your own. A goal that points at something reads its state, so ticking the recipe and ticking the goal are the same act.' },

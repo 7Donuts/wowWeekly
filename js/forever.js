@@ -324,12 +324,18 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
       $('fv-char-sub').textContent = `Level 60 ${cls.name} · ${ch.ruleset} ruleset`;
       $('fv-char-select').innerHTML = Object.entries(state.chars)
         .map(([id, c]) => `<option value="${fvEsc(id)}"${id === state.active ? ' selected' : ''}>${fvEsc(c.name)} (${fvEsc(classOf(c.cls).name)})</option>`).join('');
+      const art = $('fv-char-art');
+      if (art) { art.src = `img/forever/renders/${cls.render || 'human-warrior'}.webp`; art.alt = `${cls.name} render`; }
       const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-      $('fv-stats').innerHTML = `
-        <div class="stat"><b>${s.pathDone}<small class="muted" style="font-size:12px"> / ${s.pathTotal}</small></b><span>Path steps</span><div class="meter"><i style="width:${pct(s.pathDone, s.pathTotal)}%"></i></div></div>
-        <div class="stat spectral"><b>${s.legacy}<small class="muted" style="font-size:12px"> / ${s.legacyCap}</small></b><span>Legacy points</span><div class="meter"><i style="width:${pct(s.legacy, s.legacyCap)}%"></i></div></div>
-        <div class="stat"><b>${s.repsExalted}<small class="muted" style="font-size:12px"> exalted</small></b><span>${s.repsTracked} reps underway</span><div class="meter"><i style="width:${pct(s.repsExalted, s.repsTotal)}%"></i></div></div>
-        <div class="stat spectral"><b>${s.goalsOpen}<small class="muted" style="font-size:12px"> open</small></b><span>${s.goalsTotal} goals set</span><div class="meter"><i style="width:${pct(s.goalsTotal - s.goalsOpen, s.goalsTotal)}%"></i></div></div>`;
+      const item = (icon, value, of, label, done, total, extra) => `
+        <div class="census-item${extra || ''}"><img class="census-icon" src="img/forever/icons/${icon}.jpg" alt="" width="40" height="40">
+          <div class="census-text"><span class="census-number">${value}<small>${of}</small></span><span class="census-label">${label}</span>
+          <div class="meter"><i style="width:${pct(done, total)}%"></i></div></div></div>`;
+      $('fv-stats').innerHTML =
+        item('inv_misc_map_01', s.pathDone, ` / ${s.pathTotal}`, 'Path steps', s.pathDone, s.pathTotal) +
+        item('spell_holy_holybolt', s.legacy, ` / ${s.legacyCap}`, 'Legacy points', s.legacy, s.legacyCap, ' legacy') +
+        item('inv_misc_book_09', s.repsExalted, ' exalted', `${s.repsTracked} reps underway`, s.repsExalted, s.repsTotal) +
+        item('inv_scroll_03', s.goalsOpen, ' open', `${s.goalsTotal} goals set`, s.goalsTotal - s.goalsOpen, s.goalsTotal);
     }
 
     /* ── goals board ── */
@@ -348,7 +354,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
         const done = fvGoalDone(ch, g);
         const extra = g.kind === 'rep' ? ` (${fvEsc(g.target || 'Exalted')})` : '';
         return `<li class="goal-item${done ? ' done' : ''}">
-          <input type="checkbox" class="box spectral" data-goal-done="${fvEsc(g.id)}" ${done ? 'checked' : ''} aria-label="Done: ${fvEsc(g.title)}">
+          <input type="checkbox" class="box" data-goal-done="${fvEsc(g.id)}" ${done ? 'checked' : ''} aria-label="Done: ${fvEsc(g.title)}">
           <div><div class="g-kind">${fvEsc(goalKindLabel(g.kind))}</div><div class="g-title">${fvEsc(g.title)}${extra}</div></div>
           <div class="goal-tools">
             <button class="icon-btn" data-goal-move="${fvEsc(g.id)}" data-delta="-1" title="Move up" ${i === 0 ? 'disabled' : ''}><i class="ph ph-arrow-up"></i></button>

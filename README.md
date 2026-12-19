@@ -27,7 +27,8 @@ storage and merge logic can be tested without a DOM.
 | `js/ledger.js` | The Party Ledger addon bridge inbound, and the merge rules every automatic source goes through |
 | `js/ledger-out.js` | The other half of that bridge: the member's list, handed to the addon |
 | `js/sync.js` | Cross-device sync against KV |
-| `forever.html`, `forever.css` | The WoW: Forever level 60 companion. Its own look (Tabard's), not a theme of `midnight.css` |
+| `forever.html`, `forever.css` | The WoW: Forever level 60 companion. Its own look (Campfire's), not a theme of `midnight.css` |
+| `img/forever/` | Campfire's textures, Blizzard fan site kit art and class renders, used only by the Forever page. Provenance in its README |
 | `js/data-forever.js` | The Forever catalogue: path, Legacy challenges, reputations, gear, PvP, recipes, collections. Every fact carries a confidence mark |
 | `js/forever.js` | Forever state (one `wow_mn_forever` key, so the Agenda's sync carries it) and rendering. Pure rules on top, tested in `tests/forever.test.js` |
 
@@ -200,8 +201,9 @@ people who never agreed to be in it. See `INTEGRATION.md`.
 ## The Forever companion
 
 `/forever` is a separate page for WoW: Forever characters at level 60, and it
-deliberately shares nothing with the retail tracker but the fonts and the
-storage prefix. Forever has no weekly checklist in the retail sense; what a
+deliberately shares nothing with the retail tracker but the icon font and the
+storage prefix. It wears Campfire's vanilla look (wood, leather, parchment,
+red buttons, Cinzel over Alegreya), because Forever is Campfire's game. Forever has no weekly checklist in the retail sense; what a
 60 needs is a plan (reputations, recipes, Tier 0.5, Legacy challenges) that
 lasts for months, so the page tracks standings and goals rather than resets.
 
