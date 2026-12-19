@@ -73,6 +73,7 @@ function load(files, opts = {}) {
     // Node implementations of the same web interfaces, so what the tests
     // exercise is the code path the browser takes rather than a stand-in.
     Blob, Response, DecompressionStream, CompressionStream, TextDecoder, TextEncoder,
+    URL,
 
     renders: 0,
     render() { sandbox.renders++; },

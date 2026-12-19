@@ -866,6 +866,9 @@ function renderLedgerModal() {
   html += _consentRow('rating.self', 'Your own grades, shown only to you',
     'Lets <code>/rating</code> tell you what <em>you</em> thought of a player, privately. '
     + 'Nobody else can see it, and nobody can look up what anyone else thought.');
+  html += _consentRow('forever.plan', 'Your WoW: Forever plan',
+    'Lets Tabard show your Forever characters, raid bosses down, Legacy points and the '
+    + 'top of your goal list. A summary only; never the rest of the plan.');
   html += _consentRow('rating.profile', 'Your grading profile',
     'Publishes how <em>you</em> grade: how many players, the spread, how many runs. '
     + 'It says something about you and nothing about anyone you graded.');

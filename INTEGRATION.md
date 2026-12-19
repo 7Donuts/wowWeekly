@@ -699,13 +699,43 @@ The Agenda holds a consent record per member, in KV at `consent:<sub>`:
   "scopes": {
     "agenda.weekly":  true,   // weekly objective completion may be read by Tabard
     "rating.self":    true,   // your own authored-ratings lookup, shown only to you
-    "rating.profile": false   // your rater profile may be shown to the guild
+    "rating.profile": false,  // your rater profile may be shown to the guild
+    "forever.plan":   false   // a summary of your WoW: Forever plan may be read by Tabard
   },
   "discord": "218510314835148800"   // set when Tabard first binds, for audit
 }
 ```
 
 Absent record means every scope is false. Tabard's reads fail closed.
+
+## The WoW: Forever digest
+
+`/api/share/forever` answers with the summary the Forever page
+(`/forever`) works out each time it saves the member's plan. The page has
+the catalogue (which bosses a raid has, which goals are done); this worker
+does not, so the page sends the digest with the plan and the worker keeps it
+beside it, bounded and stripped to known fields (`cleanDigest` in
+`worker/forever.js`).
+
+```jsonc
+{
+  "found": true,
+  "legacy": 23,                       // Legacy points ticked, account-wide
+  "chars": [{
+    "name": "Ashara Duskmantle", "cls": "priest", "level": 60,
+    "ruleset": "PvE", "guild": "Night Watch",
+    "raids": [{ "id": "rd_hyjal", "title": "Hyjal Summit", "done": 9, "total": 13 }],
+    "goalsOpen": 6,
+    "goals": ["Hyjal Summit: The Wild King", "Argent Dawn: Exalted"]   // top of the list, at most 8
+  }],
+  "savedAt": 1766100000000,
+  "url": "https://agenda.7donuts.dev/forever"
+}
+```
+
+`{ "found": false, "reason": "no_plan" }` until the member has saved a plan
+while signed in. The plan itself, its ticks and its free-text goals beyond the
+top eight, never leave through this endpoint.
 
 ## Ratings: what can and cannot be published
 
@@ -831,6 +861,7 @@ cookie) and Tabard (service token).
 | GET  | `/api/share/agenda?sub=` | service | Weekly completion for one member, plus `agenda`: the hash of whichever list is in game |
 | GET  | `/api/share/rating?sub=&player=` | service | Your own grade for one player |
 | GET  | `/api/share/profile?sub=` | service | Rater profile, if published |
+| GET  | `/api/share/forever?sub=` | service | WoW: Forever digest, if `forever.plan` is on (see below) |
 | POST | `/api/share/bind` | service | Record the Discord id against a sub |
 
 Served from `https://agenda.7donuts.dev`, and called only by

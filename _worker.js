@@ -1,5 +1,6 @@
 import { Store } from './worker/store.js';
 import { DEFAULT_RESET_ANCHOR, validAnchor, weekKeyFor, weekStartMs } from './worker/merge.js';
+import { handleGetPlan, handlePutPlan, handleCharacters, handleArmory, handleLinks, readForeverDigest } from './worker/forever.js';
 
 // ── JWT helpers ──────────────────────────────────────────────────────────────
 
@@ -79,14 +80,17 @@ async function handleLogin(request, env) {
     state,
   });
 
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location:     `${bnetOAuthBase(region)}/authorize?${params}`,
-      'Set-Cookie': `oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/`,
-    },
-  });
+  // Where to land after sign-in. Only paths on this site that are known
+  // pages: anything else (another origin, a protocol-relative URL) would make
+  // this an open redirect.
+  const back = RETURN_PATHS.has(url.searchParams.get('return')) ? url.searchParams.get('return') : '/';
+  const headers = new Headers({ Location: `${bnetOAuthBase(region)}/authorize?${params}` });
+  headers.append('Set-Cookie', `oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/`);
+  headers.append('Set-Cookie', `oauth_return=${encodeURIComponent(back)}; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/`);
+  return new Response(null, { status: 302, headers });
 }
+
+const RETURN_PATHS = new Set(['/', '/forever', '/forever.html']);
 
 async function handleCallback(request, env) {
   const url    = new URL(request.url);
@@ -156,20 +160,20 @@ setTimeout(function(){window.close();},500);
     });
   }
 
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location:     origin,
-      'Set-Cookie': setSessionCookie(token),
-    },
-  });
+  const back = decodeURIComponent(cookie.match(/(?:^|;\s*)oauth_return=([^;]+)/)?.[1] || '/');
+  const headers = new Headers({ Location: origin + (RETURN_PATHS.has(back) ? back : '/') });
+  headers.append('Set-Cookie', setSessionCookie(token));
+  headers.append('Set-Cookie', 'oauth_return=; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Path=/');
+  return new Response(null, { status: 302, headers });
 }
 
 async function handleLogout(request) {
+  const url  = new URL(request.url);
+  const back = RETURN_PATHS.has(url.searchParams.get('return')) ? url.searchParams.get('return') : '/';
   return new Response(null, {
     status: 302,
     headers: {
-      Location:     new URL(request.url).origin,
+      Location:     url.origin + back,
       'Set-Cookie': setSessionCookie('', true),
     },
   });
@@ -578,7 +582,7 @@ async function handleGetCollections(request, env) {
 // Absent means every scope is off, so a member who has never seen this screen
 // is not sharing anything.
 
-const CONSENT_SCOPES = ['agenda.weekly', 'rating.self', 'rating.profile'];
+const CONSENT_SCOPES = ['agenda.weekly', 'rating.self', 'rating.profile', 'forever.plan'];
 
 // Nothing behind /api/consent, /api/ledger or /api/share may be cached.
 //
@@ -907,6 +911,18 @@ async function handleShareProfile(request, env) {
   });
 }
 
+// The member's WoW: Forever plan, as the Forever page summarised it on its
+// last save: per character, raid bosses down out of the total, the open goals
+// at the top of their list, and Legacy points. Never the plan itself.
+async function handleShareForever(request, env) {
+  const ctx = await shareContext(request, env);
+  if (ctx.error) return ctx.error;
+  if (!ctx.consent.scopes['forever.plan']) return scopeDenied('forever.plan');
+  const digest = await readForeverDigest(env, ctx.sub);
+  if (!digest) return privateJson({ found: false, reason: 'no_plan', url: 'https://agenda.7donuts.dev/forever' });
+  return privateJson({ found: true, ...digest, url: 'https://agenda.7donuts.dev/forever' });
+}
+
 // Records which Discord account is bound to this Battle.net sub, for the
 // member's own audit trail. Does not grant anything: consent is still the
 // only thing the share endpoints read.
@@ -1192,6 +1208,35 @@ async function handlePutList(request, env) {
 
 // ── Main fetch handler ────────────────────────────────────────────────────────
 
+// ── The Forever companion ────────────────────────────────────────────────────
+//
+// The handlers live in worker/forever.js; this is where they get a session
+// and tokens. Every route but /links needs the member signed in: the plan is
+// theirs, and the Blizzard reads spend their token or this app's.
+
+async function foreverAuth(request, env) {
+  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  if (!payload) return null;
+  return {
+    sub: payload.sub,
+    region: ['us', 'eu', 'kr', 'tw'].includes(payload.region) ? payload.region : 'us',
+    userToken: async () => (env.USER_DATA ? env.USER_DATA.get('token:' + payload.sub) : null),
+    dropUserToken: async () => { if (env.USER_DATA) await env.USER_DATA.delete('token:' + payload.sub); },
+    clientToken: () => getClientToken(env),
+  };
+}
+
+async function handleForever(pathname, request, env) {
+  const auth = await foreverAuth(request, env);
+  if (!auth) return privateText('Unauthorized', 401);
+  if (pathname === '/api/forever/state' && request.method === 'GET') return handleGetPlan(env, auth.sub);
+  if (pathname === '/api/forever/state' && request.method === 'PUT') return handlePutPlan(request, env, auth.sub);
+  if (pathname === '/api/forever/characters' && request.method === 'GET') return handleCharacters(env, auth);
+  if (pathname === '/api/forever/armory' && request.method === 'GET') return handleArmory(request, env, auth);
+  if (pathname === '/api/forever/links' && request.method === 'GET') return handleLinks(request, env);
+  return privateText('Not found', 404);
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -1200,6 +1245,7 @@ export default {
     if (pathname === '/auth/callback') return handleCallback(request, env);
     if (pathname === '/auth/logout')   return handleLogout(request);
     if (pathname === '/api/user')      return handleApiUser(request, env);
+    if (pathname.startsWith('/api/forever/')) return handleForever(pathname, request, env);
     if (pathname === '/api/armory')      return handleGetArmory(request, env);
     if (pathname === '/api/characters')  return handleGetCharacters(request, env);
     if (pathname === '/api/collections') return handleGetCollections(request, env);
@@ -1217,6 +1263,7 @@ export default {
     if (pathname === '/api/share/agenda'  && request.method === 'GET')  return handleShareAgenda(request, env);
     if (pathname === '/api/share/rating'  && request.method === 'GET')  return handleShareRating(request, env);
     if (pathname === '/api/share/profile' && request.method === 'GET')  return handleShareProfile(request, env);
+    if (pathname === '/api/share/forever' && request.method === 'GET')  return handleShareForever(request, env);
     if (pathname === '/api/share/bind'    && request.method === 'POST') return handleShareBind(request, env);
     if (pathname === '/api/data') {
       if (request.method === 'GET') return handleGetData(request, env);

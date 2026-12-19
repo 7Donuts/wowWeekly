@@ -9,6 +9,22 @@
 ------------------------------------------- */
 const VERSIONS = [
   {
+    version: 'v3.4.0',
+    date: 'December 19, 2026',
+    summary: 'The Forever companion stands on its own: Battle.net sign-in, its own sync, characters filled in from Blizzard, boss-by-boss milestones, Legacy goals, and links to Campfire and Tabard',
+    entries: [
+      { type: 'new', text: 'Sign in on the Forever page itself', detail: 'Battle.net sign-in is on /forever, and it comes back to /forever. The plan has its own store on the server and syncs to every device you sign in on, without opening the retail Agenda. Two devices that change different characters both keep their work; a removed character stays removed. The first sign-in picks up a plan the retail Agenda had been carrying.' },
+      { type: 'new', text: 'Add your Forever characters from Battle.net', detail: 'One button lists the Forever characters on your account. Each one you pick arrives with its name, class, race, ruleset, guild and render, and with what Blizzard knows ticked: reputations, raid and dungeon kills, profession skill, PvP rank, mounts, pets, toys and the BiS pieces you are wearing. Refresh from Battle.net does it again later. It only ever adds: nothing you ticked by hand is unticked.' },
+      { type: 'new', text: 'Milestones: every goal, boss by boss', detail: 'A new section breaks the endgame into steps: all 13 Hyjal Summit bosses, the 8 Barrow Deeps bosses and the hidden Umbrinoth, Onyxia, every level 60 dungeon boss (Blackmaw Hold and Shaper\'s Terrace included), both Onyxia attunements, the Brooch of the Wardens, the Seal of Ascension, Tier 0 piece by piece, Quel\'Serrar and Taldramir, every profession tier, the PvP ladder, the Field of Honor season and Nat Pagle. Tick a step, or make the whole thing a goal and watch it fill in.' },
+      { type: 'new', text: 'Legacy Points can be goals', detail: 'Set a single challenge as a goal, or a point on the reward track (15 for the toy, 25 for the pet, 40 for the tabard, 55 for the mount) and watch the total climb. Finishing a milestone that is a Legacy challenge earns it: the last Barrow Deeps boss, Artisan in a craft, Rank 7.' },
+      { type: 'new', text: 'Reputation goals by tier', detail: 'Each faction card has a goal for Friendly, Honored, Revered and Exalted, and each reward line in it can be a goal for the standing that buys it.' },
+      { type: 'new', text: 'Your other 7donuts sites, per character', detail: 'The character bar links the character\'s Campfire profile and journey when Campfire has them, or invites you to add it, and points to Tabard for the guild side. Campfire and Tabard link back here.' },
+      { type: 'new', text: 'Share a Forever summary with Tabard', detail: 'A new switch under Share with Discord lets Tabard read a summary of your Forever plan: characters, raid bosses down, Legacy points and the top of your goal list. Off until you turn it on, and the plan itself never leaves.' },
+      { type: 'improve', text: 'Path phases and Tier 0.5 are goals too', detail: 'Pin a whole phase of the path, or the whole Tier 0.5 chain, and the goal shows how far through it you are.' },
+      { type: 'fix', text: 'Barrow Deeps boss layout corrected', detail: 'Chillhowl is the fifth boss you can reach without the Brooch; Ravus and Darlissa are behind the prison door, per Blizzard\'s own hotfix notes.' },
+    ]
+  },
+  {
     version: 'v3.3.0',
     date: 'December 19, 2026',
     summary: 'A WoW: Forever level 60 companion: goals, reputations, Legacy Points, gearing, PvP, recipes and collections, in Campfire\'s vanilla look',

@@ -44,6 +44,13 @@
     if (key === 'wow_mn_obs_queue')     return false;
     if (key === 'wow_mn_state_meta')    return false;
 
+    // The Forever plan has its own store (/api/forever/state, written by
+    // js/forever-sync.js on /forever). Carrying it here too would make two
+    // writers for one plan, and a pull from an old blob would overwrite a
+    // newer plan on this device. The worker seeds the new store from the
+    // copy an old blob still holds, once.
+    if (key === 'wow_mn_forever' || key === 'wow_mn_forever_sync') return false;
+
     // Owned by the worker once this account has been migrated. Two writers
     // for one value is the race the D1 store exists to remove, so the blob
     // stops carrying them rather than carrying a second opinion. It is also

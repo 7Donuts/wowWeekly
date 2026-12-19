@@ -1,20 +1,27 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    WOW: FOREVER · THE LEVEL 60 COMPANION
    Rendering and state for forever.html. The catalogue (what there is to do)
-   is js/data-forever.js; this file is what the member has done about it.
+   is js/data-forever.js; this file is what the member has done about it, and
+   js/forever-sync.js is how it reaches the member's other devices and how
+   Battle.net fills it in.
 
-   State is one localStorage key, `wow_mn_forever`. The prefix is the point:
-   js/sync.js carries every `wow_mn_` key it does not explicitly exclude, so a
-   member signed in on the Agenda gets this plan on their other devices the
-   next time they open it, with no new endpoint and nothing for the worker to
-   know about. This page does not load sync.js itself, because sync.js
-   decides which weekly keys the D1 store owns through state.js, and pushing
-   from a page that has not asked the server that question would hand the
-   blob a second opinion on values the worker now owns.
+   State is one localStorage key, `wow_mn_forever`. The page stands on its
+   own: it has its own sign-in, its own store on the server (see
+   worker/forever.js) and its own sync. The retail Agenda's sync leaves the
+   key alone (js/sync.js), so one plan never has two writers.
 
-   Legacy challenges are account-wide, like the game's Legacy Points. Every
-   other tick belongs to one character, because a level 60 Warrior and a
-   level 60 Mage have different reputations, recipes and gear.
+   Sync merges rather than overwrites. Each character carries the time it was
+   last changed, the account-wide Legacy ticks carry theirs, and a removed
+   character leaves a dated marker. Two devices that changed different
+   characters both keep their work; two that changed the same one keep the
+   newer. That is per character, not per tick, which is the right grain for
+   one person with a desktop and a laptop: what they cannot do is edit the
+   same character on both at the same moment and expect both halves.
+
+   Ticks: `done` is the path, `have` is every other per-character tick (a BiS
+   piece, a recipe, a raid boss, an attunement step, a PvP rank, a profession
+   tier). Ids are unique across the whole catalogue, so one map is enough.
+   Legacy challenges are account-wide, like the game's Legacy Points.
 
    The top half of the file is pure functions over a state object, so
    tests/forever.test.js can run them without a DOM. The bottom half renders,
@@ -22,11 +29,12 @@
 ═══════════════════════════════════════════════════════════════════════════ */
 
 const FV_KEY = 'wow_mn_forever';
-const FV_VERSION = 1;
+const FV_VERSION = 2;
 const FV_STANDINGS = ['Hated', 'Hostile', 'Unfriendly', 'Neutral', 'Friendly', 'Honored', 'Revered', 'Exalted'];
 // The five a level 60 actually moves between; the bar still understands all eight.
 const FV_STANDING_STEPS = ['Neutral', 'Friendly', 'Honored', 'Revered', 'Exalted'];
 const FV_RULESETS = ['Normal', 'PvP', 'PvE', 'Roleplaying', 'RP-PvP', 'Hardcore'];
+const FV_RENDER_HOST = 'render.worldofwarcraft.com';
 
 /* ── STATE: pure ──────────────────────────────────────────────────────────── */
 
@@ -36,27 +44,68 @@ function fvNewId(prefix) {
 
 function fvBlankChar(name, cls, ruleset) {
   return {
-    name: String(name || 'Adventurer').slice(0, 24),
+    name: String(name || 'Adventurer').slice(0, 64),
     cls: cls || 'warrior',
     ruleset: FV_RULESETS.includes(ruleset) ? ruleset : 'Normal',
     done: {},    // path step id -> true
     reps: {},    // faction id -> standing name
-    have: {},    // bis / recipe / collectible / quest id -> true
+    have: {},    // every other per-character tick -> true
     goals: [],   // { id, title, kind, ref, target, done }
+    bnet: null,  // what Battle.net said about it: { name, level, race, faction, guild, title, render, readAt }
+    updatedAt: 0,
   };
 }
 
 function fvBlankState() {
   const id = fvNewId('c');
-  return { v: FV_VERSION, active: id, chars: { [id]: fvBlankChar() }, legacy: {} };
+  return { v: FV_VERSION, active: id, chars: { [id]: fvBlankChar() }, legacy: {}, legacyAt: 0, removed: {} };
+}
+
+function fvRenderUrl(v) {
+  if (typeof v !== 'string' || v.length > 400) return null;
+  try { const u = new URL(v); return u.protocol === 'https:' && u.hostname === FV_RENDER_HOST ? v : null; } catch (_) { return null; }
+}
+
+/* What Battle.net told us, kept to known fields: it ends up in the page. */
+function fvCleanBnet(b) {
+  if (!b || typeof b !== 'object') return null;
+  const s = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+  const render = {};
+  for (const k of ['avatar', 'inset', 'main', 'mainRaw']) {
+    const u = fvRenderUrl(b.render && b.render[k]);
+    if (u) render[k] = u;
+  }
+  return {
+    name: s(b.name, 64),
+    level: typeof b.level === 'number' ? b.level : null,
+    race: s(b.race, 30),
+    faction: s(b.faction, 20),
+    guild: s(b.guild, 60),
+    title: s(b.title, 80),
+    render,
+    readAt: typeof b.readAt === 'number' ? b.readAt : null,
+  };
+}
+
+function fvCleanGoal(g) {
+  const target = FV_STANDINGS.includes(g.target) ? g.target
+    : (typeof g.target === 'number' && g.target > 0 ? g.target : null);
+  return {
+    id: String(g.id || fvNewId('g')),
+    title: String(g.title).slice(0, 140),
+    kind: String(g.kind || 'custom').slice(0, 20),
+    ref: g.ref ? String(g.ref).slice(0, 80) : null,
+    target,
+    done: !!g.done,
+  };
 }
 
 /* Anything that is not the shape this file writes is repaired rather than
-   thrown away: a member's plan is worth more than strictness, and the blob
+   thrown away: a member's plan is worth more than strictness, and the plan
    can arrive from another device running an older copy of this page. */
 function fvNormalize(raw) {
   if (!raw || typeof raw !== 'object' || !raw.chars || typeof raw.chars !== 'object') return fvBlankState();
-  const out = { v: FV_VERSION, active: raw.active, chars: {}, legacy: {} };
+  const out = { v: FV_VERSION, active: raw.active, chars: {}, legacy: {}, legacyAt: 0, removed: {} };
   for (const [id, c] of Object.entries(raw.chars)) {
     if (!c || typeof c !== 'object') continue;
     const ch = fvBlankChar(c.name, c.cls, c.ruleset);
@@ -66,25 +115,25 @@ function fvNormalize(raw) {
     for (const [rep, standing] of Object.entries(ch.reps)) {
       if (!FV_STANDINGS.includes(standing)) delete ch.reps[rep];
     }
-    if (Array.isArray(c.goals)) {
-      ch.goals = c.goals
-        .filter((g) => g && typeof g.title === 'string' && g.title.trim())
-        .map((g) => ({
-          id: String(g.id || fvNewId('g')),
-          title: g.title.slice(0, 140),
-          kind: String(g.kind || 'custom'),
-          ref: g.ref ? String(g.ref) : null,
-          target: FV_STANDINGS.includes(g.target) ? g.target : null,
-          done: !!g.done,
-        }));
-    }
+    if (Array.isArray(c.goals)) ch.goals = c.goals.filter((g) => g && typeof g.title === 'string' && g.title.trim()).map(fvCleanGoal);
+    ch.bnet = fvCleanBnet(c.bnet);
+    ch.updatedAt = typeof c.updatedAt === 'number' ? c.updatedAt : 0;
     out.chars[id] = ch;
   }
-  if (!Object.keys(out.chars).length) return fvBlankState();
+  if (raw.removed && typeof raw.removed === 'object') {
+    for (const [id, at] of Object.entries(raw.removed)) {
+      if (typeof at === 'number' && !(out.chars[id] && out.chars[id].updatedAt > at)) { out.removed[id] = at; delete out.chars[id]; }
+    }
+  }
+  if (!Object.keys(out.chars).length) {
+    const blank = fvBlankState();
+    return { ...blank, removed: out.removed };
+  }
   if (!out.chars[out.active]) out.active = Object.keys(out.chars)[0];
   if (raw.legacy && typeof raw.legacy === 'object' && !Array.isArray(raw.legacy)) {
     for (const [k, v] of Object.entries(raw.legacy)) if (v) out.legacy[k] = true;
   }
+  out.legacyAt = typeof raw.legacyAt === 'number' ? raw.legacyAt : 0;
   return out;
 }
 
@@ -99,6 +148,12 @@ function fvSave(storage, state) {
 
 function fvChar(state) { return state.chars[state.active]; }
 
+/* Every change to a character dates it, which is what the merge reads. */
+function fvTouch(state, id) {
+  const ch = state.chars[id || state.active];
+  if (ch) ch.updatedAt = Math.max(Date.now(), (ch.updatedAt || 0) + 1);
+}
+
 function fvStandingIndex(name) { return FV_STANDINGS.indexOf(name); }
 
 /* A reputation counts as reached when the standing is at or past the target.
@@ -111,23 +166,33 @@ function fvRepReached(ch, repId, target) {
 function fvTogglePath(state, stepId) {
   const ch = fvChar(state);
   if (ch.done[stepId]) delete ch.done[stepId]; else ch.done[stepId] = true;
+  fvTouch(state);
   return !!ch.done[stepId];
 }
 
 function fvToggleHave(state, itemId) {
   const ch = fvChar(state);
   if (ch.have[itemId]) delete ch.have[itemId]; else ch.have[itemId] = true;
+  fvTouch(state);
   return !!ch.have[itemId];
+}
+
+function fvSetHave(state, itemIds, on) {
+  const ch = fvChar(state);
+  for (const id of itemIds) { if (on) ch.have[id] = true; else delete ch.have[id]; }
+  fvTouch(state);
 }
 
 function fvSetRep(state, repId, standing) {
   if (!FV_STANDINGS.includes(standing)) return;
   const ch = fvChar(state);
   if (standing === 'Neutral') delete ch.reps[repId]; else ch.reps[repId] = standing;
+  fvTouch(state);
 }
 
 function fvToggleLegacy(state, challengeId) {
   if (state.legacy[challengeId]) delete state.legacy[challengeId]; else state.legacy[challengeId] = true;
+  state.legacyAt = Math.max(Date.now(), (state.legacyAt || 0) + 1);
   return !!state.legacy[challengeId];
 }
 
@@ -147,25 +212,93 @@ function fvLegacyTotal(legacyData) {
   return pts;
 }
 
-/* Goals. A goal that points at something on the page has no done flag of its
-   own: it reads the thing it points at, so ticking the recipe in the table
-   and ticking the goal are the same act and cannot disagree. */
-function fvGoalDone(ch, goal) {
-  if (!goal.ref) return !!goal.done;
-  if (goal.kind === 'rep') return fvRepReached(ch, goal.ref, goal.target);
-  if (goal.kind === 'path') return !!ch.done[goal.ref];
-  return !!ch.have[goal.ref];
+/* Milestone groups: a raid and its bosses, an attunement and its steps, a
+   profession and its tiers, a phase of the path, the Tier 0.5 chain. Built
+   once from the catalogue. `store` says which tick map the steps live in (the
+   path is `done`, everything else `have`). A group's own goal is done when
+   every step in it is. */
+let fvGroupCache = null;
+function fvGroups(data) {
+  const d = data || (typeof FOREVER !== 'undefined' ? FOREVER : null);
+  if (!d) return {};
+  if (fvGroupCache && fvGroupCache.data === d) return fvGroupCache.map;
+  const map = {};
+  for (const t of d.tracks || []) map[t.id] = { title: t.title, store: 'have', steps: t.steps.map((s) => s.id) };
+  for (const p of d.path || []) map['path_' + p.id] = { title: p.title, store: 'done', steps: p.steps.map((s) => s.id) };
+  if (d.gear && d.gear.t05) map.g_t05 = { title: 'Tier 0.5', store: 'have', steps: d.gear.t05.steps.map((s) => s.id) };
+  fvGroupCache = { data: d, map };
+  return map;
 }
 
-function fvHasGoal(ch, kind, ref) {
-  return ch.goals.some((g) => g.ref === ref && g.kind === kind);
+/* How far into a group a character is: { done, total }. */
+function fvGroupProgress(ch, groupId, data) {
+  const g = fvGroups(data)[groupId];
+  if (!g) return { done: 0, total: 0 };
+  return { done: g.steps.filter((id) => ch[g.store][id]).length, total: g.steps.length };
+}
+
+function fvSetGroup(state, groupId, on) {
+  const g = fvGroups()[groupId];
+  if (!g) return;
+  const ch = fvChar(state);
+  for (const id of g.steps) { if (on) ch[g.store][id] = true; else delete ch[g.store][id]; }
+  fvTouch(state);
+}
+
+/* A milestone that is also a Legacy challenge earns it: reaching Artisan
+   Alchemy is the Legacy point, and so is the last Barrow Deeps boss. Only
+   ever adds, because the game never takes a Legacy Point back. A track whose
+   boss list is still incomplete here (`expect` says how many the raid has)
+   cannot earn its clear. Returns the challenge ids it earned. */
+function fvLinkLegacy(state, charId, data) {
+  const d = data || (typeof FOREVER !== 'undefined' ? FOREVER : null);
+  const ch = state.chars[charId || state.active];
+  const earned = [];
+  if (!d || !ch) return earned;
+  const known = new Set(d.legacy.categories.flatMap((c) => c.challenges.map((x) => x.id)));
+  const earn = (id) => { if (id && known.has(id) && !state.legacy[id]) { state.legacy[id] = true; earned.push(id); } };
+  for (const t of d.tracks || []) {
+    let all = t.steps.length > 0;
+    for (const s of t.steps) { if (ch.have[s.id]) earn(s.legacy); else if (!s.bonus) all = false; }
+    if (all && t.steps.filter((s) => !s.bonus).length >= (t.expect || 0)) earn(t.legacy);
+  }
+  if (earned.length) state.legacyAt = Math.max(Date.now(), (state.legacyAt || 0) + 1);
+  return earned;
+}
+
+/* Goals. A goal that points at something on the page has no done flag of its
+   own: it reads the thing it points at, so ticking the boss in its raid and
+   ticking the goal are the same act and cannot disagree. Legacy goals read
+   the account's Legacy ticks, because that is where the game keeps them. */
+function fvGoalDone(ch, goal, state) {
+  if (!goal.ref) return !!goal.done;
+  switch (goal.kind) {
+    case 'rep': return fvRepReached(ch, goal.ref, goal.target);
+    case 'path': return !!ch.done[goal.ref];
+    case 'legacy': return !!(state && state.legacy[goal.ref]);
+    case 'legacypts': {
+      if (!state || typeof FOREVER === 'undefined') return false;
+      return fvLegacyPoints(state, FOREVER.legacy) >= (goal.target || Infinity);
+    }
+    case 'group': {
+      const p = fvGroupProgress(ch, goal.ref);
+      return p.total > 0 && p.done === p.total;
+    }
+    default: return !!ch.have[goal.ref];
+  }
+}
+
+function fvHasGoal(ch, kind, ref, target) {
+  return ch.goals.some((g) => g.ref === ref && g.kind === kind && (target == null || g.target === target));
 }
 
 function fvToggleGoal(state, kind, ref, title, target) {
   const ch = fvChar(state);
-  const at = ch.goals.findIndex((g) => g.ref === ref && g.kind === kind);
+  const t = target == null || target === '' ? null : target;
+  const at = ch.goals.findIndex((g) => g.ref === ref && g.kind === kind && (t == null || g.target === t));
+  fvTouch(state);
   if (at >= 0) { ch.goals.splice(at, 1); return false; }
-  ch.goals.push({ id: fvNewId('g'), title: String(title).slice(0, 140), kind, ref, target: target || null, done: false });
+  ch.goals.push(fvCleanGoal({ id: fvNewId('g'), title, kind, ref, target: t, done: false }));
   return true;
 }
 
@@ -174,22 +307,30 @@ function fvAddCustomGoal(state, title) {
   if (!t) return null;
   const g = { id: fvNewId('g'), title: t, kind: 'custom', ref: null, target: null, done: false };
   fvChar(state).goals.push(g);
+  fvTouch(state);
   return g;
 }
 
 /* Ticking a goal ticks what it points at. For a reputation that means
-   setting the standing to the target, which is what "done" means for it. */
+   setting the standing to the target; for a group, every step in it. A
+   Legacy points threshold is reached by ticking challenges, not by itself. */
 function fvCompleteGoal(state, goalId) {
   const ch = fvChar(state);
   const g = ch.goals.find((x) => x.id === goalId);
   if (!g) return;
-  const was = fvGoalDone(ch, g);
-  if (!g.ref) { g.done = !g.done; return; }
+  const was = fvGoalDone(ch, g, state);
+  if (!g.ref) { g.done = !g.done; fvTouch(state); return; }
   if (g.kind === 'rep') {
     if (was) fvSetRep(state, g.ref, FV_STANDINGS[fvStandingIndex(g.target || 'Exalted') - 1]);
     else fvSetRep(state, g.ref, g.target || 'Exalted');
   } else if (g.kind === 'path') {
     fvTogglePath(state, g.ref);
+  } else if (g.kind === 'legacy') {
+    fvToggleLegacy(state, g.ref);
+  } else if (g.kind === 'legacypts') {
+    return;
+  } else if (g.kind === 'group') {
+    fvSetGroup(state, g.ref, !was);
   } else {
     fvToggleHave(state, g.ref);
   }
@@ -201,25 +342,172 @@ function fvMoveGoal(state, goalId, delta) {
   const j = i + delta;
   if (i < 0 || j < 0 || j >= goals.length) return;
   [goals[i], goals[j]] = [goals[j], goals[i]];
+  fvTouch(state);
 }
 
 function fvRemoveGoal(state, goalId) {
   const ch = fvChar(state);
   ch.goals = ch.goals.filter((g) => g.id !== goalId);
+  fvTouch(state);
 }
 
 function fvAddChar(state, name, cls, ruleset) {
   const id = fvNewId('c');
   state.chars[id] = fvBlankChar(name, cls, ruleset);
   state.active = id;
+  fvTouch(state, id);
   return id;
 }
 
 function fvRemoveChar(state, id) {
   if (Object.keys(state.chars).length <= 1) return false;
   delete state.chars[id];
+  state.removed = state.removed || {};
+  state.removed[id] = Date.now();
   if (state.active === id) state.active = Object.keys(state.chars)[0];
   return true;
+}
+
+/* The placeholder a fresh page starts with: never edited, nothing on it. */
+function fvIsBlankChar(c) {
+  return !c.updatedAt && !c.bnet && !c.goals.length && !Object.keys(c.done).length
+    && !Object.keys(c.have).length && !Object.keys(c.reps).length;
+}
+
+/* Two copies of one plan, as two devices left them. Per character, the newer
+   wins; a character only one side has is kept unless the other side removed
+   it after its last change; Legacy goes with whichever side ticked last. The
+   active character is this device's choice, so `local` keeps it. */
+function fvMerge(local, remote) {
+  const a = fvNormalize(local);
+  const b = fvNormalize(remote);
+  // A device that has only its untouched placeholder brings nothing; it
+  // should open on the plan it is joining, not beside an empty character.
+  if (Object.keys(b.chars).length) {
+    for (const [id, c] of Object.entries(a.chars)) if (fvIsBlankChar(c)) delete a.chars[id];
+  }
+  const removed = { ...b.removed };
+  for (const [id, at] of Object.entries(a.removed)) removed[id] = Math.max(at, removed[id] || 0);
+  const chars = {};
+  for (const id of new Set([...Object.keys(a.chars), ...Object.keys(b.chars)])) {
+    const x = a.chars[id];
+    const y = b.chars[id];
+    const pick = !x ? y : !y ? x : ((y.updatedAt || 0) > (x.updatedAt || 0) ? y : x);
+    if (removed[id] && removed[id] >= (pick.updatedAt || 0)) continue;
+    chars[id] = pick;
+    delete removed[id];
+  }
+  const out = {
+    v: FV_VERSION,
+    active: chars[a.active] ? a.active : chars[b.active] ? b.active : Object.keys(chars)[0],
+    chars,
+    legacy: (b.legacyAt || 0) > (a.legacyAt || 0) ? b.legacy : a.legacy,
+    legacyAt: Math.max(a.legacyAt || 0, b.legacyAt || 0),
+    removed,
+  };
+  if (!Object.keys(chars).length) return { ...fvBlankState(), removed };
+  return out;
+}
+
+/* Two plans hold the same data when their characters, ticks and Legacy agree;
+   the active character is a device preference and does not count. */
+function fvSameData(x, y) {
+  const strip = (s) => JSON.stringify({ chars: s.chars, legacy: s.legacy, removed: s.removed });
+  return strip(fvNormalize(x)) === strip(fvNormalize(y));
+}
+
+/* ── BATTLE.NET: what a profile read fills in ─────────────────────────────────
+   Applies one /api/forever/armory answer to one character. It only ever adds
+   progress: a tick Battle.net does not confirm is left as the member set it,
+   and a reputation only moves up, because the API can lag the game and a
+   member may know better. Returns what changed, for the toast. */
+
+/* A BiS piece's tick id. Derived from the class, slot and item, as the page
+   always has, so ticks made before this helper existed still match. */
+function fvBisId(cls, slot) {
+  return `bis_${cls}_${slot.slot}_${slot.item}`.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+}
+
+function fvNorm(s) {
+  return String(s || '').toLowerCase().replace(/[’']/g, "'").replace(/^the\s+/, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function fvApplyArmory(state, charId, armory, data) {
+  const ch = state.chars[charId];
+  const changes = [];
+  if (!ch || !armory) return changes;
+  const D = data || FOREVER;
+  const tick = (id, label) => { if (!ch.have[id]) { ch.have[id] = true; changes.push(label); } };
+  const s = armory.summary || {};
+
+  // Who the character is.
+  if (s.name) ch.name = String(s.name).slice(0, 64);
+  if (s.cls && D.classes.some((c) => c.id === s.cls)) ch.cls = s.cls;
+  if (s.ruleset && FV_RULESETS.includes(s.ruleset)) ch.ruleset = s.ruleset;
+  ch.bnet = fvCleanBnet({
+    name: s.name, level: s.level, race: s.race, faction: s.faction, guild: s.guild, title: s.title,
+    render: armory.media || {}, readAt: armory.readAt || Date.now(),
+  });
+
+  // Reputations, by the faction's in-game name.
+  if (Array.isArray(armory.reputations)) {
+    const byName = new Map(armory.reputations.map((r) => [fvNorm(r.name), r.standing]));
+    for (const rep of D.reps) {
+      const names = [rep.name, ...(rep.api || [])].map(fvNorm);
+      const standing = names.map((n) => byName.get(n)).find(Boolean);
+      if (!standing || !FV_STANDINGS.includes(standing)) continue;
+      if (fvStandingIndex(standing) > fvStandingIndex(ch.reps[rep.id] || 'Neutral')) {
+        ch.reps[rep.id] = standing;
+        changes.push(`${rep.name}: ${standing}`);
+      }
+    }
+  }
+
+  // Bosses, by name, from both the raid and the dungeon journals.
+  const kills = new Set();
+  for (const inst of [...(armory.raids || []), ...(armory.dungeons || [])]) {
+    for (const b of inst.bosses || []) if (b.kills > 0) kills.add(fvNorm(b.name));
+  }
+  // Professions, by name.
+  const skill = new Map((armory.professions || []).map((p) => [fvNorm(p.name), p.skill || 0]));
+  // Collections and gear, by name.
+  const owned = new Set([...(armory.mounts || []), ...(armory.pets || []), ...(armory.toys || [])].map(fvNorm));
+  const worn = new Set((armory.equipment || []).map((i) => fvNorm(i.name)));
+
+  for (const t of D.tracks || []) {
+    for (const step of t.steps) {
+      if (step.rep && fvRepReached(ch, step.rep.id, step.rep.at)) tick(step.id, step.title);
+      const auto = step.auto;
+      if (!auto) continue;
+      if (auto.boss && [auto.boss, ...(auto.alt || [])].some((n) => kills.has(fvNorm(n)))) tick(step.id, step.title);
+      if (auto.skill && (skill.get(fvNorm(auto.skill)) || 0) >= auto.at) tick(step.id, `${auto.skill} ${auto.at}`);
+      if (auto.rank && armory.pvp && (armory.pvp.rank || 0) >= auto.rank) tick(step.id, step.title);
+    }
+  }
+  for (const c of D.collect) if (owned.has(fvNorm(c.name))) tick(c.id, c.name);
+  for (const [cls, set] of Object.entries(D.gear.bis)) {
+    for (const sl of set.slots || []) if (worn.has(fvNorm(sl.item))) tick(fvBisId(cls, sl), sl.item);
+  }
+
+  // Legacy: what this character's level and professions have already earned
+  // the account. Only the challenges whose rule is exact (a class reaching a
+  // level, a profession reaching a skill) are filled in.
+  const legacyIds = new Set(D.legacy.categories.flatMap((c) => c.challenges.map((x) => x.id)));
+  const earn = (id) => {
+    if (legacyIds.has(id) && !state.legacy[id]) { state.legacy[id] = true; changes.push('Legacy: ' + id); state.legacyAt = Math.max(Date.now(), (state.legacyAt || 0) + 1); }
+  };
+  if (s.cls && typeof s.level === 'number') for (const lv of [25, 45, 60]) if (s.level >= lv) earn(`lg_${s.cls}_${lv}`);
+  for (const [name, val] of skill) {
+    const craft = name.replace(/[^a-z]/g, '');
+    for (const lv of [150, 225, 300]) if (val >= lv) earn(`lg_${craft}_${lv}`);
+  }
+  if (armory.pvp && armory.pvp.rank) for (let r = 3; r <= armory.pvp.rank; r++) earn(`lg_rank${r}`);
+  const bgMaster = { stormpike_frostwolf: 'lg_av', league_defilers: 'lg_ab', silverwing_warsong: 'lg_wsg', theramore_darkspear: 'lg_dsi' };
+  for (const [rep, id] of Object.entries(bgMaster)) if (ch.reps[rep] === 'Exalted') earn(id);
+
+  for (const id of fvLinkLegacy(state, charId, D)) changes.push('Legacy: ' + id);
+  fvTouch(state, charId);
+  return changes;
 }
 
 /* Backups. A plain base64 of the JSON with a prefix naming it, so a pasted
@@ -244,20 +532,44 @@ function fvImport(text) {
   return fvNormalize(parsed);
 }
 
-/* Progress the hero panel shows. Counted against the catalogue so stale ids
-   in an old blob do not count. */
+/* Progress the census strip shows. Counted against the catalogue so stale ids
+   in an old plan do not count. */
 function fvSummary(state, data) {
   const ch = fvChar(state);
   const steps = data.path.flatMap((p) => p.steps);
   const pathDone = steps.filter((s) => ch.done[s.id]).length;
   const repsExalted = data.reps.filter((r) => ch.reps[r.id] === 'Exalted').length;
   const repsTracked = data.reps.filter((r) => ch.reps[r.id] && ch.reps[r.id] !== 'Neutral').length;
-  const goalsOpen = ch.goals.filter((g) => !fvGoalDone(ch, g)).length;
+  const goalsOpen = ch.goals.filter((g) => !fvGoalDone(ch, g, state)).length;
+  const bosses = (data.tracks || []).filter((t) => t.section === 'raids').flatMap((t) => t.steps);
   return {
     pathDone, pathTotal: steps.length,
     legacy: fvLegacyPoints(state, data.legacy), legacyCap: data.legacy.cap,
     repsExalted, repsTracked, repsTotal: data.reps.length,
     goalsOpen, goalsTotal: ch.goals.length,
+    bossesDone: bosses.filter((b) => ch.have[b.id]).length, bossesTotal: bosses.length,
+  };
+}
+
+/* What the plan adds up to, for Tabard (through /api/share/forever, and only
+   when the member has turned the forever.plan switch on). Sent with every
+   save; the worker keeps it beside the plan. */
+function fvDigest(state, data) {
+  const d = data || FOREVER;
+  const raids = (d.tracks || []).filter((t) => t.section === 'raids');
+  return {
+    legacy: fvLegacyPoints(state, d.legacy),
+    chars: Object.values(state.chars).map((ch) => {
+      const open = ch.goals.filter((g) => !fvGoalDone(ch, g, state));
+      return {
+        name: ch.name, cls: ch.cls, ruleset: ch.ruleset,
+        level: ch.bnet && ch.bnet.level ? ch.bnet.level : null,
+        guild: ch.bnet && ch.bnet.guild ? ch.bnet.guild : null,
+        raids: raids.map((t) => ({ id: t.id, title: t.title, ...fvGroupProgress(ch, t.id, d) })),
+        goalsOpen: open.length,
+        goals: open.slice(0, 8).map((g) => g.title),
+      };
+    }),
   };
 }
 
@@ -294,10 +606,14 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
     'use strict';
     const D = FOREVER;
     let state = fvLoad(localStorage);
-    const ui = { repTag: 'all', recipeProf: 'all', recipeQuery: '', collectKind: 'all', bisClass: null, openPhases: {} };
+    const ui = { repTag: 'all', recipeProf: 'all', recipeQuery: '', collectKind: 'all', bisClass: null, openPhases: {}, trackSection: 'all', openTracks: {} };
 
     const $ = (id) => document.getElementById(id);
-    const save = () => { fvSave(localStorage, state); renderPanel(); renderGoals(); };
+    // Every save tells the sync (js/forever-sync.js) there is something to push.
+    const save = () => {
+      fvSave(localStorage, state); renderPanel(); renderGoals();
+      document.dispatchEvent(new CustomEvent('fv:changed'));
+    };
 
     function toast(msg) {
       const t = $('fv-toast');
@@ -309,9 +625,24 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
 
     function classOf(id) { return D.classes.find((c) => c.id === id) || D.classes[0]; }
 
-    function goalBtn(kind, ref, title, target) {
-      const on = fvHasGoal(fvChar(state), kind, ref);
-      return `<button class="goal-btn${on ? ' on' : ''}" data-goal="${fvEsc(kind)}" data-ref="${fvEsc(ref)}" data-title="${fvEsc(title)}"${target ? ` data-target="${fvEsc(target)}"` : ''} aria-pressed="${on}" title="${on ? 'Remove from' : 'Add to'} your goals"><i class="ph ${on ? 'ph-check' : 'ph-target'}"></i>${on ? 'Goal set' : 'Goal'}</button>`;
+    // `mini` is the icon-only version, for dense grids.
+    function goalBtn(kind, ref, title, target, mini) {
+      const on = fvHasGoal(fvChar(state), kind, ref, target == null ? null : target);
+      const plain = String(title).replace(/\*\*/g, '');
+      const tip = `${on ? 'Remove from' : 'Add to'} your goals: ${plain}`;
+      return `<button class="goal-btn${on ? ' on' : ''}${mini ? ' mini' : ''}" data-goal="${fvEsc(kind)}" data-ref="${fvEsc(ref)}" data-title="${fvEsc(plain)}"${target != null ? ` data-target="${fvEsc(target)}"` : ''} aria-pressed="${on}" title="${fvEsc(tip)}"${mini ? ` aria-label="${fvEsc(tip)}"` : ''}><i class="ph ${on ? 'ph-check' : 'ph-target'}"></i>${mini ? '' : on ? 'Goal set' : 'Goal'}</button>`;
+    }
+
+    function legacyName(id) {
+      for (const cat of D.legacy.categories) { const c = cat.challenges.find((x) => x.id === id); if (c) return c.title; }
+      return id;
+    }
+
+    // After any tick: earn the Legacy challenges the milestones now prove.
+    function linkLegacy() {
+      const got = fvLinkLegacy(state);
+      if (got.length) { toast(`Legacy earned: ${got.map(legacyName).join(', ')}`); renderLegacy(); }
+      return got;
     }
 
     /* ── hero panel ── */
@@ -321,11 +652,23 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
       const s = fvSummary(state, D);
       $('fv-char-name').textContent = ch.name;
       $('fv-char-name').style.color = cls.color;
-      $('fv-char-sub').textContent = `Level 60 ${cls.name} · ${ch.ruleset} ruleset`;
+      const b = ch.bnet;
+      const bits = [`Level ${b && b.level ? b.level : 60}`, b && b.race ? `${b.race} ${cls.name}` : cls.name, `${ch.ruleset} ruleset`];
+      if (b && b.guild) bits.push(`<${b.guild}>`);
+      $('fv-char-sub').textContent = bits.join(' · ');
       $('fv-char-select').innerHTML = Object.entries(state.chars)
         .map(([id, c]) => `<option value="${fvEsc(id)}"${id === state.active ? ' selected' : ''}>${fvEsc(c.name)} (${fvEsc(classOf(c.cls).name)})</option>`).join('');
       const art = $('fv-char-art');
-      if (art) { art.src = `img/forever/renders/${cls.render || 'human-warrior'}.webp`; art.alt = `${cls.name} render`; }
+      if (art) {
+        // Battle.net's own render of the character when we have one; the class
+        // stand-in otherwise, and again if Blizzard's image fails to load.
+        const own = b && b.render && (b.render.mainRaw || b.render.main || b.render.inset);
+        const fallback = `img/forever/renders/${cls.render || 'human-warrior'}.webp`;
+        art.onerror = () => { art.onerror = null; art.src = fallback; art.classList.remove('bnet'); };
+        art.src = own || fallback;
+        art.classList.toggle('bnet', !!own);
+        art.alt = own ? `${ch.name}, as Battle.net shows them` : `${cls.name} render`;
+      }
       const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
       const item = (icon, value, of, label, done, total, extra) => `
         <div class="census-item${extra || ''}"><img class="census-icon" src="img/forever/icons/${icon}.jpg" alt="" width="40" height="40">
@@ -335,12 +678,14 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
         item('inv_misc_map_01', s.pathDone, ` / ${s.pathTotal}`, 'Path steps', s.pathDone, s.pathTotal) +
         item('spell_holy_holybolt', s.legacy, ` / ${s.legacyCap}`, 'Legacy points', s.legacy, s.legacyCap, ' legacy') +
         item('inv_misc_book_09', s.repsExalted, ' exalted', `${s.repsTracked} reps underway`, s.repsExalted, s.repsTotal) +
+        item('inv_misc_rune_01', s.bossesDone, ` / ${s.bossesTotal}`, 'Raid bosses', s.bossesDone, s.bossesTotal) +
         item('inv_scroll_03', s.goalsOpen, ' open', `${s.goalsTotal} goals set`, s.goalsTotal - s.goalsOpen, s.goalsTotal);
     }
 
     /* ── goals board ── */
     function goalKindLabel(kind) {
-      return { path: 'The path', rep: 'Reputation', bis: 'Gear', recipe: 'Recipe', collect: 'Collection', quest: 'Side quest', custom: 'Your own' }[kind] || kind;
+      return { path: 'The path', rep: 'Reputation', bis: 'Gear', recipe: 'Recipe', collect: 'Collection', quest: 'Side quest', custom: 'Your own',
+        step: 'Milestone', group: 'Milestones', legacy: 'Legacy challenge', legacypts: 'Legacy reward', t05: 'Tier 0.5' }[kind] || kind;
     }
 
     function renderGoals() {
@@ -351,11 +696,22 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
         return;
       }
       list.innerHTML = ch.goals.map((g, i) => {
-        const done = fvGoalDone(ch, g);
-        const extra = g.kind === 'rep' ? ` (${fvEsc(g.target || 'Exalted')})` : '';
+        const done = fvGoalDone(ch, g, state);
+        let extra = g.kind === 'rep' ? ` (${fvEsc(g.target || 'Exalted')})` : '';
+        let meter = '';
+        if (g.kind === 'group') {
+          const p = fvGroupProgress(ch, g.ref);
+          extra = ` <span class="g-count">${p.done} / ${p.total}</span>`;
+          meter = `<div class="meter"><i style="width:${p.total ? Math.round((p.done / p.total) * 100) : 0}%"></i></div>`;
+        } else if (g.kind === 'legacypts') {
+          const pts = fvLegacyPoints(state, D.legacy);
+          extra = ` <span class="g-count">${Math.min(pts, g.target)} / ${g.target}</span>`;
+          meter = `<div class="meter legacy"><i style="width:${Math.min(100, Math.round((pts / g.target) * 100))}%"></i></div>`;
+        }
+        const lock = g.kind === 'legacypts' ? ' disabled title="Reached by earning Legacy points"' : '';
         return `<li class="goal-item${done ? ' done' : ''}">
-          <input type="checkbox" class="box" data-goal-done="${fvEsc(g.id)}" ${done ? 'checked' : ''} aria-label="Done: ${fvEsc(g.title)}">
-          <div><div class="g-kind">${fvEsc(goalKindLabel(g.kind))}</div><div class="g-title">${fvEsc(g.title)}${extra}</div></div>
+          <input type="checkbox" class="box" data-goal-done="${fvEsc(g.id)}" ${done ? 'checked' : ''}${lock} aria-label="Done: ${fvEsc(g.title)}">
+          <div><div class="g-kind">${fvEsc(goalKindLabel(g.kind))}</div><div class="g-title">${fvEsc(g.title)}${extra}</div>${meter}</div>
           <div class="goal-tools">
             <button class="icon-btn" data-goal-move="${fvEsc(g.id)}" data-delta="-1" title="Move up" ${i === 0 ? 'disabled' : ''}><i class="ph ph-arrow-up"></i></button>
             <button class="icon-btn" data-goal-move="${fvEsc(g.id)}" data-delta="1" title="Move down" ${i === ch.goals.length - 1 ? 'disabled' : ''}><i class="ph ph-arrow-down"></i></button>
@@ -378,6 +734,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
           <summary class="phase-head"><span class="phase-num">${i + 1}</span>
             <div><h3>${fvEsc(phase.title)}</h3><p>${fvEsc(phase.sub)}</p></div>
             <span class="phase-count">${n} / ${phase.steps.length}${n === phase.steps.length ? ' <i class="ph ph-check"></i>' : ''}</span><i class="ph ph-caret-down phase-caret"></i></summary>
+          <div class="track-tools">${goalBtn('group', 'path_' + phase.id, phase.title)}</div>
           <ul class="checklist">${phase.steps.map((s) => {
             const done = !!ch.done[s.id];
             return `<li class="check-row${done ? ' done' : ''}">
@@ -387,6 +744,60 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
           }).join('')}</ul></details>`;
       }).join('');
       $('fv-path').querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { ui.openPhases[d.dataset.phase] = d.open; }));
+    }
+
+    /* ── milestones: raids, dungeons, attunements, professions, ranks ── */
+    function trackShown(t, ch) {
+      // A faction-only chain hides once Battle.net has told us the faction.
+      if (t.faction && ch.bnet && ch.bnet.faction && ch.bnet.faction !== t.faction) return false;
+      return ui.trackSection === 'all' || t.section === ui.trackSection;
+    }
+
+    function renderTracks() {
+      const ch = fvChar(state);
+      const secs = D.trackSections;
+      const secOf = (id) => secs.find((x) => x.id === id) || { name: id, icon: 'ph-list-checks' };
+      const count = (list) => list.reduce((a, t) => { const p = fvGroupProgress(ch, t.id); return [a[0] + p.done, a[1] + p.total]; }, [0, 0]);
+      $('fv-track-chips').innerHTML = [{ id: 'all', name: 'Everything' }, ...secs].map((x) => {
+        const [d, n] = count(D.tracks.filter((t) => x.id === 'all' || t.section === x.id));
+        return `<button class="chip" data-track-sec="${fvEsc(x.id)}" aria-pressed="${ui.trackSection === x.id}">${fvEsc(x.name)} <small>${d}/${n}</small></button>`;
+      }).join('');
+      const shown = D.tracks.filter((t) => trackShown(t, ch));
+      const [d, n] = count(shown);
+      $('fv-track-count').textContent = `${d} of ${n} steps done`;
+      $('fv-tracks').innerHTML = shown.map((t) => {
+        const p = fvGroupProgress(ch, t.id);
+        const full = p.total > 0 && p.done === p.total;
+        const goalOn = fvHasGoal(ch, 'group', t.id);
+        // Open: whatever the reader opened, else anything underway or set as a goal.
+        const open = t.id in ui.openTracks ? ui.openTracks[t.id] : (goalOn || (p.done > 0 && !full));
+        const sec = secOf(t.section);
+        const sub = [sec.name, t.size ? `${t.size} players` : '', t.faction || ''].filter(Boolean).join(' · ');
+        const lg = t.legacy ? `<span class="tag spectral" title="Finishing this is the Legacy challenge ${fvEsc(legacyName(t.legacy))}"><i class="ph ph-sparkle"></i> ${fvEsc(legacyName(t.legacy))}</span>` : '';
+        return `<details class="card path-phase track${full ? ' complete' : ''}" data-track="${fvEsc(t.id)}"${open ? ' open' : ''}>
+          <summary class="phase-head"><span class="phase-num track-icon"><i class="ph ${fvEsc(sec.icon)}"></i></span>
+            <div><h3>${fvEsc(t.title)}</h3><p>${fvEsc(sub)}</p></div>
+            <span class="phase-count">${p.done} / ${p.total}${full ? ' <i class="ph ph-check"></i>' : ''}</span><i class="ph ph-caret-down phase-caret"></i></summary>
+          <div class="track-body">
+            <div class="meter"><i style="width:${p.total ? Math.round((p.done / p.total) * 100) : 0}%"></i></div>
+            ${t.note ? `<p class="track-note">${fvRich(t.note)}</p>` : ''}
+            <div class="track-tools">${fvConf(t.conf)}${lg}${goalBtn('group', t.id, t.title)}<button class="link-btn" data-track-all="${fvEsc(t.id)}" data-on="${full ? '0' : '1'}">${full ? 'Clear all' : 'Tick all'}</button></div>
+            <ul class="checklist">${t.steps.map((st) => {
+              const done = !!ch.have[st.id];
+              const meta = [
+                st.auto ? '<i class="ph ph-link-simple auto-mark" title="A Battle.net refresh can tick this"></i>' : '',
+                st.bonus ? '<span class="tag">Bonus</span>' : '',
+                st.legacy ? `<span class="tag spectral" title="Legacy challenge: ${fvEsc(legacyName(st.legacy))}">Legacy</span>` : '',
+                done ? '' : goalBtn('step', st.id, `${t.title}: ${st.title}`, null, true),
+              ].join('');
+              return `<li class="check-row${done ? ' done' : ''}">
+                <input type="checkbox" class="box" data-have="${fvEsc(st.id)}" ${done ? 'checked' : ''} aria-label="${fvEsc(String(st.title).replace(/\*\*/g, ''))}">
+                <div><div class="row-title">${fvRich(st.title)}</div>${st.note ? `<div class="row-note">${fvRich(st.note)}</div>` : ''}</div>
+                <div class="row-meta">${meta}</div></li>`;
+            }).join('')}</ul>
+          </div></details>`;
+      }).join('') || '<p class="muted">Nothing in this group for this character.</p>';
+      $('fv-tracks').querySelectorAll('details').forEach((el) => el.addEventListener('toggle', () => { ui.openTracks[el.dataset.track] = el.open; }));
     }
 
     /* ── legacy ── */
@@ -400,7 +811,8 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
         <div class="legacy-labels">${L.milestones.map((m) => `
           <div class="legacy-node${pts >= m.pts ? ' reached' : ''}" style="left:${(m.pts / max) * 100}%">
             <div class="gem"></div><b>${m.pts}</b><span class="pts">${fvEsc(m.kind)}</span><span>${fvEsc(m.name)}</span>
-          </div>`).join('')}</div>`;
+          </div>`).join('')}</div>
+        <div class="legacy-goals"><span class="muted">Set a reward as a goal:</span>${L.milestones.map((m) => goalBtn('legacypts', 'lp_' + m.pts, `${m.pts} Legacy points: ${m.name}`, m.pts)).join('')}</div>`;
       $('fv-legacy-notes').innerHTML = `<ul class="callout spectral notes">${L.notes.map((n) => `<li>${fvRich(n)}</li>`).join('')}</ul>`;
       const byId = new Map(L.categories.flatMap((cat) => cat.challenges.map((c) => [c.id, c])));
       $('fv-legacy-cats').innerHTML = L.categories.map((cat) => {
@@ -414,7 +826,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
             <tbody>${cat.matrix.rows.map((r) => `<tr><td class="nowrap"${r.color ? ` style="color:${fvEsc(r.color)}"` : ''}><b>${fvEsc(r.label)}</b></td>${r.ids.map((id) => {
               const done = !!state.legacy[id];
               const c = byId.get(id);
-              return `<td><input type="checkbox" class="box spectral" data-legacy="${fvEsc(id)}" ${done ? 'checked' : ''} aria-label="${fvEsc(c ? c.title : id)}"></td>`;
+              return `<td><span class="cell-pair"><input type="checkbox" class="box spectral" data-legacy="${fvEsc(id)}" ${done ? 'checked' : ''} aria-label="${fvEsc(c ? c.title : id)}">${done ? '' : goalBtn('legacy', id, c ? c.title : id, null, true)}</span></td>`;
             }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
         }
         return `<div class="card legacy-cat">${head}
@@ -423,7 +835,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
             return `<li class="check-row${done ? ' done' : ''}">
               <input type="checkbox" class="box spectral" data-legacy="${fvEsc(c.id)}" ${done ? 'checked' : ''} aria-label="${fvEsc(c.title)}">
               <div><div class="row-title">${fvRich(c.title)}</div>${c.note ? `<div class="row-note">${fvRich(c.note)}</div>` : ''}</div>
-              <div class="row-meta"><span class="tag">${c.pts || 1} pt${(c.pts || 1) > 1 ? 's' : ''}</span></div></li>`;
+              <div class="row-meta"><span class="tag">${c.pts || 1} pt${(c.pts || 1) > 1 ? 's' : ''}</span>${done ? '' : goalBtn('legacy', c.id, c.title)}</div></li>`;
           }).join('')}</ul></div>`;
       }).join('');
       $('fv-legacy-trees').innerHTML = L.trees.map((t) => `
@@ -459,10 +871,20 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
             <p style="margin:0 0 6px"><b>Why:</b> ${fvRich(r.why)}</p>
             <details class="more"><summary>How to grind it and what it unlocks</summary>
               <p style="margin:6px 0"><b>Grind:</b> ${fvRich(r.grind)}</p>
-              <ul>${r.rewards.map((w) => `<li><b>${fvEsc(w.at)}:</b> ${fvRich(w.text)}</li>`).join('')}</ul>
+              <ul class="tier-list">${r.rewards.map((w) => {
+                const tier = String(w.at).replace(/\+$/, '');
+                const ok = FV_STANDINGS.includes(tier);
+                const got = ok && fvRepReached(ch, r.id, tier);
+                return `<li class="${got ? 'reached' : ''}"><b>${fvEsc(w.at)}:</b> ${fvRich(w.text)}${ok && !got ? ' ' + goalBtn('rep', r.id, `${r.name}: ${tier}`, tier, true) : ''}${got ? ' <i class="ph ph-check" title="Reached"></i>' : ''}</li>`;
+              }).join('')}</ul>
               ${r.cost ? `<p style="margin:0"><b>Investment:</b> ${fvRich(r.cost)}</p>` : ''}
             </details>
           </div>
+          <div class="rep-milestones" role="group" aria-label="Goals for ${fvEsc(r.name)} by standing">${['Friendly', 'Honored', 'Revered', 'Exalted'].map((tier) => {
+            const got = fvRepReached(ch, r.id, tier);
+            const on = fvHasGoal(ch, 'rep', r.id, tier);
+            return `<button class="tier-goal${got ? ' reached' : ''}${on ? ' on' : ''}" data-goal="rep" data-ref="${fvEsc(r.id)}" data-title="${fvEsc(r.name)}" data-target="${tier}" aria-pressed="${on}" ${got ? 'disabled' : ''} title="${got ? 'Reached' : on ? 'Remove goal' : 'Set as a goal'}: ${tier}"><i class="ph ${got ? 'ph-check-circle' : on ? 'ph-target' : 'ph-circle'}"></i>${tier.slice(0, 3)}.</button>`;
+          }).join('')}</div>
           <div class="rep-foot"><span>${r.tags.map((t) => `<span class="tag">${fvEsc(t)}</span>`).join('')}</span>${goalBtn('rep', r.id, r.name, r.goal || 'Exalted')}</div>
         </article>`;
       }).join('');
@@ -483,7 +905,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
       $('fv-bis').innerHTML = !bis ? '<p class="muted">No list yet.</p>' : `
         <p class="muted" style="font-size:13px;margin-bottom:14px"><b style="color:${classOf(ui.bisClass).color}">${fvEsc(bis.spec)}</b> · ${fvRich(bis.note || '')}</p>
         <div class="paperdoll">${bis.slots.map((s) => {
-          const id = `bis_${ui.bisClass}_${s.slot}_${s.item}`.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          const id = fvBisId(ui.bisClass, s);
           const got = !!ch.have[id];
           return `<div class="tooltip slot${got ? ' have' : ''}">
             <input type="checkbox" class="box" data-have="${fvEsc(id)}" ${got ? 'checked' : ''} aria-label="I have ${fvEsc(s.item)}">
@@ -500,8 +922,10 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
         return `<li class="check-row${done ? ' done' : ''}">
           <input type="checkbox" class="box" data-have="${fvEsc(s.id)}" ${done ? 'checked' : ''} aria-label="${fvEsc(s.title)}">
           <div><div class="row-title">${fvRich(s.title)}</div>${s.note ? `<div class="row-note">${fvRich(s.note)}</div>` : ''}</div>
-          <div class="row-meta">${s.cost ? `<span class="gold-amt">${fvEsc(s.cost)}</span>` : ''}</div></li>`;
+          <div class="row-meta">${s.cost ? `<span class="gold-amt">${fvEsc(s.cost)}</span>` : ''}${goalBtn('t05', s.id, 'Tier 0.5: ' + s.title)}</div></li>`;
       }).join('');
+      const t05 = fvGroupProgress(ch, 'g_t05');
+      $('fv-t05-tools').innerHTML = `<span class="muted">${t05.done} of ${t05.total} done</span>${goalBtn('group', 'g_t05', 'Finish Tier 0.5')}`;
       $('fv-t05-notes').innerHTML = `
         <div class="table-wrap"><table class="data"><thead><tr><th>Class</th><th>Summon one</th><th>Summon two</th></tr></thead>
         <tbody>${G.t05.summons.map(([c, a, b]) => {
@@ -588,7 +1012,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
     }
 
     function renderAll() {
-      renderPanel(); renderGoals(); renderPath(); renderLegacy(); renderReps();
+      renderPanel(); renderGoals(); renderPath(); renderTracks(); renderLegacy(); renderReps();
       renderGear(); renderPvp(); renderProfessions(); renderCollect(); renderSources();
     }
 
@@ -596,21 +1020,23 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
     document.addEventListener('change', (e) => {
       const t = e.target;
       if (t.dataset.path) { fvTogglePath(state, t.dataset.path); save(); renderPath(); }
-      else if (t.dataset.legacy) { fvToggleLegacy(state, t.dataset.legacy); save(); renderLegacy(); }
-      else if (t.dataset.have) { fvToggleHave(state, t.dataset.have); save(); rerenderHave(); }
-      else if (t.dataset.goalDone) { fvCompleteGoal(state, t.dataset.goalDone); save(); renderSections(); }
+      else if (t.dataset.legacy) { fvToggleLegacy(state, t.dataset.legacy); save(); renderLegacy(); renderGoals(); }
+      else if (t.dataset.have) { fvToggleHave(state, t.dataset.have); linkLegacy(); save(); rerenderHave(); }
+      else if (t.dataset.goalDone) { fvCompleteGoal(state, t.dataset.goalDone); linkLegacy(); save(); renderSections(); renderLegacy(); }
       else if (t.id === 'fv-char-select') { state.active = t.value; ui.bisClass = null; save(); renderAll(); }
     });
 
-    function rerenderHave() { renderGear(); renderProfessions(); renderCollect(); }
-    function renderSections() { renderPath(); renderReps(); renderGear(); renderProfessions(); renderCollect(); }
+    function rerenderHave() { renderTracks(); renderGear(); renderProfessions(); renderCollect(); }
+    function renderSections() { renderPath(); renderTracks(); renderLegacy(); renderReps(); renderGear(); renderProfessions(); renderCollect(); }
 
     document.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       const d = b.dataset;
       if (d.goal) {
-        const added = fvToggleGoal(state, d.goal, d.ref, d.title, d.target);
+        // Legacy reward goals carry a points threshold; rep goals a standing.
+        const target = d.target == null ? null : d.goal === 'legacypts' ? Number(d.target) : d.target;
+        const added = fvToggleGoal(state, d.goal, d.ref, d.title, target);
         save(); renderSections();
         toast(added ? `Added to your goals: ${d.title}` : `Removed from your goals: ${d.title}`);
       } else if (b.classList.contains('collect-toggle') && d.have) {
@@ -621,6 +1047,11 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
       else if (d.prof) { ui.recipeProf = d.prof; renderProfessions(); }
       else if (d.kind) { ui.collectKind = d.kind; renderCollect(); }
       else if (d.bisClass) { ui.bisClass = d.bisClass; renderGear(); }
+      else if (d.trackSec) { ui.trackSection = d.trackSec; renderTracks(); }
+      else if (d.trackAll) {
+        fvSetGroup(state, d.trackAll, d.on === '1'); ui.openTracks[d.trackAll] = true;
+        linkLegacy(); save(); renderTracks(); renderGear();
+      }
       else if (d.goalMove) { fvMoveGoal(state, d.goalMove, Number(d.delta)); save(); }
       else if (d.goalRemove) { fvRemoveGoal(state, d.goalRemove); save(); renderSections(); }
     });
@@ -661,7 +1092,7 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
       e.preventDefault();
       const name = $('fv-char-input').value.trim() || 'Adventurer';
       const cls = $('fv-char-class').value, rs = $('fv-char-ruleset').value;
-      if (editing) Object.assign(state.chars[editing], { name: name.slice(0, 24), cls, ruleset: rs });
+      if (editing) { Object.assign(state.chars[editing], { name: name.slice(0, 64), cls, ruleset: rs }); fvTouch(state, editing); }
       else fvAddChar(state, name, cls, rs);
       ui.bisClass = null; dlg.close(); save(); renderAll();
     });
@@ -706,6 +1137,17 @@ if (typeof document !== 'undefined' && document.getElementById('fv-app')) {
     window.addEventListener('storage', (e) => {
       if (e.key === FV_KEY) { state = fvLoad(localStorage); renderAll(); }
     });
+
+    // The sync module (js/forever-sync.js) works on the same state object.
+    // It reads it through get(), replaces it through set() after a merge, and
+    // calls apply() when a Battle.net refresh has changed it in place.
+    window.FV_PAGE = {
+      get: () => state,
+      set: (next) => { state = fvNormalize(next); fvSave(localStorage, state); ui.bisClass = null; renderAll(); },
+      apply: () => { fvSave(localStorage, state); renderAll(); },
+      toast,
+      classOf,
+    };
 
     $('fv-updated').textContent = D.updated;
     renderAll();

@@ -261,3 +261,49 @@ test('an unknown api path does not fall through to static assets', async () => {
   assert.notEqual(res.status, 401);
   assert.equal(await res.text(), 'static asset');
 });
+
+/* ── WoW: Forever ──────────────────────────────────────────────────────── */
+
+test('the Forever digest is its own scope, off until the member turns it on', async () => {
+  const stored = { 'forever:sub-abc': JSON.stringify({ rev: 3, savedAt: 5, doc: { chars: { c: { name: 'Private Note' } } },
+    digest: { legacy: 7, chars: [{ name: 'Ashara Duskmantle', raids: [] }] } }) };
+  // Everything else consented: still no.
+  let res = await call(makeEnv({ ...CONSENTED, ...stored }), '/api/share/forever?sub=sub-abc', asTabard());
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).scope, 'forever.plan');
+
+  const on = { 'consent:sub-abc': JSON.stringify({ v: 1, updated: 1, discord: null, scopes: { 'forever.plan': true } }) };
+  res = await call(makeEnv({ ...on, ...stored }), '/api/share/forever?sub=sub-abc', asTabard());
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('Cache-Control'), /no-store/);
+  const body = await res.json();
+  assert.equal(body.found, true);
+  assert.equal(body.legacy, 7);
+  assert.equal(body.savedAt, 5);
+  assert.ok(!JSON.stringify(body).includes('Private Note'), 'the plan itself never leaves');
+
+  res = await call(makeEnv(on), '/api/share/forever?sub=sub-abc', asTabard());
+  assert.deepEqual(await res.json(), { found: false, reason: 'no_plan', url: 'https://agenda.7donuts.dev/forever' });
+  res = await call(makeEnv(on), '/api/share/forever?sub=sub-abc');
+  assert.equal(res.status, 401);
+});
+
+test('every Forever endpoint needs a signed-in member', async () => {
+  for (const p of ['/api/forever/state', '/api/forever/characters', '/api/forever/armory?name=a', '/api/forever/links?name=ab']) {
+    const res = await call(makeEnv(), p);
+    assert.equal(res.status, 401, p);
+  }
+  const res = await call(makeEnv(), '/api/forever/state', { method: 'PUT', body: '{}' });
+  assert.equal(res.status, 401);
+});
+
+test('sign-in and sign-out return to the Forever page, and nowhere else', async () => {
+  let res = await call(makeEnv(), '/auth/login?return=/forever', { redirect: 'manual' });
+  assert.ok((res.headers.get('Set-Cookie') || '').includes('oauth_return=%2Fforever') || (res.headers.get('Set-Cookie') || '').includes('oauth_return=/forever'));
+  res = await call(makeEnv(), '/auth/login?return=https://evil.example/', { redirect: 'manual' });
+  assert.ok(!(res.headers.get('Set-Cookie') || '').includes('evil'));
+  res = await call(makeEnv(), '/auth/logout?return=/forever', { redirect: 'manual' });
+  assert.match(res.headers.get('Location') || '', /\/forever$/);
+  res = await call(makeEnv(), '/auth/logout?return=//evil.example', { redirect: 'manual' });
+  assert.ok(!(res.headers.get('Location') || '').includes('evil'));
+});

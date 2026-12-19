@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="img/forever-mark.svg">
 <link rel="preload" href="fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/alegreya-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="forever.css?v=2.0.0">
+<link rel="stylesheet" href="forever.css?v=2.1.0">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -29,6 +29,7 @@
     <button class="icon-btn nav-toggle" id="fv-nav-toggle" aria-expanded="false" aria-controls="fv-nav" title="Menu"><i class="ph ph-list"></i></button>
     <nav class="site-nav" id="fv-nav" aria-label="Sections">
       <a href="#plan">Your Plan</a>
+      <a href="#milestones">Milestones</a>
       <a href="#legacy">Legacy</a>
       <a href="#reputation">Reputation</a>
       <a href="#gear">Gear</a>
@@ -49,7 +50,7 @@
     <p class="label">World of Warcraft · Forever · Level 60</p>
     <h1 id="fv-hero-title" class="gilt">Sixty is where<br>the adventure begins.</h1>
     <p class="hero-lede">Reputations, recipes, attunements, the Tier 0.5 questline, a fishing contest every Sunday. The classic endgame was never only about the next drop.</p>
-    <p class="hero-description">Pick what you are working towards, tick it off as you go, and keep a separate plan for every 60 on your account. Legacy Points are tracked account-wide, the way the game counts them.</p>
+    <p class="hero-description">Pick what you are working towards, boss by boss and step by step, and keep a separate plan for every 60 on your account. Sign in with Battle.net and it fills itself in from your characters and follows you to every device. Legacy Points are tracked account-wide, the way the game counts them.</p>
     <div class="hero-actions">
       <a class="button" href="#plan">Start Your Plan</a>
       <a class="button quiet" href="#gear">The Gearing Path</a>
@@ -75,7 +76,15 @@
       <button class="icon-btn" id="fv-char-edit" title="Edit this character"><i class="ph ph-pencil-simple"></i></button>
       <button class="icon-btn" id="fv-char-add" title="Add another level 60"><i class="ph ph-user-plus"></i></button>
     </div>
-    <p class="panel-foot">Saved in this browser. Signed in on the <a href="index.html">Agenda</a>? It syncs to your other devices whenever you open it. <a href="#" id="fv-backup-open" onclick="return false">Back up or restore</a></p>
+    <div class="account" id="fv-account" aria-live="polite">
+      <span class="account-state" id="fv-account-state">Saved in this browser.</span>
+      <a class="button small" id="fv-signin" href="/auth/login?return=/forever"><i class="ph ph-sign-in"></i>Sign in with Battle.net</a>
+      <button class="button small quiet" id="fv-import" hidden><i class="ph ph-users-three"></i>Add my Forever characters</button>
+      <button class="button small quiet" id="fv-refresh" hidden><i class="ph ph-arrows-clockwise"></i>Refresh from Battle.net</button>
+      <a class="account-link" id="fv-signout" href="/auth/logout?return=/forever" hidden>Sign out</a>
+      <a class="account-link" href="#" id="fv-backup-open" onclick="return false">Back up or restore</a>
+    </div>
+    <div class="cross-links" id="fv-links"></div>
   </div>
 </section>
 
@@ -100,6 +109,18 @@
         </form>
       </aside>
     </div>
+  </div>
+</section>
+
+<!-- ── MILESTONES ───────────────────────────────────────────────────────── -->
+<section class="section" id="milestones">
+  <div>
+    <header class="section-heading">
+      <img class="sec-icon" src="img/forever/icons/inv_misc_note_01.jpg" alt="" width="52" height="52">
+      <div><p class="label">Milestones</p><h2 class="title">Every goal, boss by boss</h2><p>Raids, dungeons, attunements, professions and the PvP ladder, broken into the steps that make them. Tick a step, or make the whole thing a goal and watch it fill in. A Battle.net refresh ticks the kills, skills and ranks the game already knows about.</p></div>
+    </header>
+    <div class="toolbar"><div class="chips" id="fv-track-chips"></div><span class="muted" id="fv-track-count"></span></div>
+    <div class="grid-2" id="fv-tracks"></div>
   </div>
 </section>
 
@@ -154,6 +175,7 @@
 
     <div class="sub-heading"><h3>Tier 0.5: the upgrade questline</h3><p>Anthion Harmon, Eastern Plaguelands. Tick each step as you finish it.</p></div>
     <div class="grid-2" style="align-items:start">
+      <div class="track-tools" id="fv-t05-tools"></div>
       <div class="card"><ul class="checklist" id="fv-t05"></ul></div>
       <div id="fv-t05-notes"></div>
     </div>
@@ -249,7 +271,7 @@
 <dialog class="frame" id="fv-char-dialog" aria-labelledby="fv-char-dialog-title">
   <form id="fv-char-form">
     <h3 id="fv-char-dialog-title">Add a level 60</h3>
-    <div class="form-row"><label for="fv-char-input">Name</label><input class="input" id="fv-char-input" maxlength="24" autocomplete="off"></div>
+    <div class="form-row"><label for="fv-char-input">Name</label><input class="input" id="fv-char-input" maxlength="64" autocomplete="off"></div>
     <div class="form-row"><label for="fv-char-class">Class</label><select class="select" id="fv-char-class"></select></div>
     <div class="form-row"><label for="fv-char-ruleset">Ruleset</label><select class="select" id="fv-char-ruleset"></select></div>
     <div class="dialog-actions">
@@ -257,6 +279,20 @@
       <span style="display:flex;gap:8px;margin-left:auto">
         <button type="button" class="button quiet small" id="fv-char-cancel">Cancel</button>
         <button type="submit" class="button small"><i class="ph ph-check"></i>Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="frame" id="fv-import-dialog" aria-labelledby="fv-import-title">
+  <form id="fv-import-form">
+    <h3 id="fv-import-title">Your Forever characters</h3>
+    <p class="muted" style="font-size:13px">From Battle.net. Each one you pick gets its own plan, filled in with what Blizzard knows: reputations, raid and dungeon kills, professions, PvP rank, collections and the gear you wear. Your own ticks are never removed.</p>
+    <div class="import-list" id="fv-import-list"></div>
+    <div class="dialog-actions">
+      <span style="display:flex;gap:8px;margin-left:auto">
+        <button type="button" class="button quiet small" id="fv-import-cancel">Cancel</button>
+        <button type="submit" class="button small"><i class="ph ph-user-plus"></i>Add them</button>
       </span>
     </div>
   </form>
@@ -278,7 +314,8 @@
 
 <div class="toast" id="fv-toast" role="status" aria-live="polite"></div>
 
-<script src="js/data-forever.js?v=2.0.0"></script>
-<script src="js/forever.js?v=2.0.0"></script>
+<script src="js/data-forever.js?v=2.1.0"></script>
+<script src="js/forever.js?v=2.1.0"></script>
+<script src="js/forever-sync.js?v=2.1.0"></script>
 </body>
 </html>

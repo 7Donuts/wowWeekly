@@ -19,6 +19,8 @@ const env = load(['js/data-forever.js', 'js/forever.js'], {
     'fvTogglePath', 'fvToggleHave', 'fvSetRep', 'fvRepReached', 'fvToggleLegacy', 'fvLegacyPoints',
     'fvLegacyTotal', 'fvToggleGoal', 'fvAddCustomGoal', 'fvCompleteGoal', 'fvGoalDone', 'fvMoveGoal',
     'fvRemoveGoal', 'fvAddChar', 'fvRemoveChar', 'fvExport', 'fvImport', 'fvSummary', 'fvRich', 'fvEsc',
+    'fvMerge', 'fvSameData', 'fvApplyArmory', 'fvGroups', 'fvGroupProgress', 'fvSetGroup', 'fvLinkLegacy',
+    'fvBisId', 'fvDigest', 'fvHasGoal', 'fvCleanBnet', 'fvIsBlankChar',
   ],
 });
 
@@ -33,6 +35,8 @@ test('every id in the catalogue is unique', () => {
     ...D.collect.map((c) => c.id),
     ...D.quests.map((q) => q.id),
     ...D.gear.t05.steps.map((s) => s.id),
+    ...D.tracks.map((t) => t.id),
+    ...D.tracks.flatMap((t) => t.steps.map((s) => s.id)),
   ];
   const seen = new Set();
   const dupes = ids.filter((id) => (seen.has(id) ? true : (seen.add(id), false)));
@@ -50,6 +54,7 @@ test('the catalogue only uses confidence marks the page can draw', () => {
     ...D.quests.map((q) => [q.id, q.conf]),
     ...D.gear.path.map((g) => [g.title, g.conf]),
     ...D.gear.raids.map((r) => [r.name, r.conf]),
+    ...D.tracks.map((t) => [t.id, t.conf]),
   ];
   for (const [id, conf] of marks) {
     assert.ok(conf === undefined || ok.has(conf), `${id} has an unknown confidence mark "${conf}"`);
@@ -206,4 +211,208 @@ test('catalogue markup is escaped except for bold and https links', () => {
   assert.equal(env.fvRich('**Exalted**'), '<b>Exalted</b>');
   assert.match(env.fvRich('[Icy Veins](https://www.icy-veins.com/)'), /^<a href="https:\/\/www\.icy-veins\.com\/" target="_blank" rel="noopener">Icy Veins<\/a>$/);
   assert.equal(env.fvRich('[x](javascript:alert(1))'), '[x](javascript:alert(1))', 'only https links become links');
+});
+
+
+/* ── milestones, merge, Battle.net ───────────────────────────────────────── */
+
+const track = (id) => D.tracks.find((t) => t.id === id);
+
+test('milestone tracks point at real sections, Legacy challenges and reputations', () => {
+  const secs = new Set(D.trackSections.map((x) => x.id));
+  const legacy = new Set(D.legacy.categories.flatMap((c) => c.challenges.map((x) => x.id)));
+  const reps = new Set(D.reps.map((r) => r.id));
+  for (const t of D.tracks) {
+    assert.ok(secs.has(t.section), `${t.id} is in unknown section ${t.section}`);
+    assert.ok(t.steps.length > 0, `${t.id} has no steps`);
+    if (t.legacy) assert.ok(legacy.has(t.legacy), `${t.id} names unknown Legacy ${t.legacy}`);
+    if (t.expect) assert.equal(t.steps.filter((s) => !s.bonus).length, t.expect, `${t.id} should list ${t.expect} bosses`);
+    for (const s of t.steps) {
+      if (s.legacy) assert.ok(legacy.has(s.legacy), `${s.id} names unknown Legacy ${s.legacy}`);
+      if (s.rep) assert.ok(reps.has(s.rep.id) && env.FV_STANDINGS.includes(s.rep.at), `${s.id} has a bad rep link`);
+    }
+  }
+  assert.equal(track('rd_hyjal').steps.length, 13);
+  assert.equal(track('rd_barrow').steps.filter((s) => !s.bonus).length, 8);
+});
+
+test('a raid is a goal that fills boss by boss, and ticking the goal ticks every boss', () => {
+  const s = env.fvBlankState();
+  env.fvToggleGoal(s, 'group', 'rd_barrow', 'Barrow Deeps');
+  const ch = env.fvChar(s);
+  const goal = ch.goals[0];
+  assert.equal(env.fvGoalDone(ch, goal, s), false);
+  env.fvToggleHave(s, 'rd_barrow_chillhowl');
+  assert.deepEqual({ ...env.fvGroupProgress(ch, 'rd_barrow') }, { done: 1, total: 9 });
+  env.fvCompleteGoal(s, goal.id);
+  assert.equal(env.fvGoalDone(ch, goal, s), true);
+  assert.ok(track('rd_barrow').steps.every((st) => ch.have[st.id]));
+  env.fvCompleteGoal(s, goal.id);
+  assert.equal(env.fvGroupProgress(ch, 'rd_barrow').done, 0);
+});
+
+test('path phases and Tier 0.5 are groups too, each on its own tick map', () => {
+  const s = env.fvBlankState();
+  const ch = env.fvChar(s);
+  env.fvSetGroup(s, 'path_' + D.path[0].id, true);
+  assert.ok(D.path[0].steps.every((st) => ch.done[st.id]));
+  assert.equal(Object.keys(ch.have).length, 0);
+  env.fvSetGroup(s, 'g_t05', true);
+  assert.ok(D.gear.t05.steps.every((st) => ch.have[st.id]));
+});
+
+test('the last of the eight Barrow Deeps bosses earns the Legacy point; the hidden one is not needed', () => {
+  const s = env.fvBlankState();
+  for (const st of track('rd_barrow').steps.filter((x) => !x.bonus).slice(0, 7)) env.fvToggleHave(s, st.id);
+  assert.deepEqual([...env.fvLinkLegacy(s)], []);
+  env.fvToggleHave(s, 'rd_barrow_sonya_darkhallow');
+  assert.deepEqual([...env.fvLinkLegacy(s)], ['lg_deeps']);
+  assert.ok(s.legacy.lg_deeps);
+  // Unticking a boss does not take a Legacy point back: the game never does.
+  env.fvToggleHave(s, 'rd_barrow_sonya_darkhallow');
+  env.fvLinkLegacy(s);
+  assert.ok(s.legacy.lg_deeps);
+});
+
+test('profession and rank milestones earn their Legacy challenges', () => {
+  const s = env.fvBlankState();
+  env.fvToggleHave(s, 'pf_alchemy_225');
+  env.fvToggleHave(s, 'pv_rank_7');
+  env.fvToggleHave(s, 'pf_mining_300');
+  const got = [...env.fvLinkLegacy(s)].sort();
+  assert.deepEqual(got, ['lg_alchemy_225', 'lg_rank7']);
+});
+
+test('Legacy goals read the account, and points goals read the total', () => {
+  const s = env.fvBlankState();
+  env.fvToggleGoal(s, 'legacy', 'lg_lair', 'Conqueror of the Lair');
+  env.fvToggleGoal(s, 'legacypts', 'lp_15', '15 Legacy points', 15);
+  const ch = env.fvChar(s);
+  const [lair, pts] = ch.goals;
+  assert.equal(pts.target, 15);
+  assert.equal(env.fvGoalDone(ch, lair, s), false);
+  env.fvCompleteGoal(s, lair.id);
+  assert.ok(s.legacy.lg_lair);
+  env.fvCompleteGoal(s, pts.id); // reached by earning points, not by ticking
+  assert.equal(env.fvGoalDone(ch, pts, s), false);
+  const ids = D.legacy.categories.flatMap((c) => c.challenges.map((x) => x.id)).slice(0, 15);
+  for (const id of ids) s.legacy[id] = true;
+  assert.equal(env.fvGoalDone(ch, pts, s), true);
+});
+
+test('reputation goals can be set per tier, separately', () => {
+  const s = env.fvBlankState();
+  env.fvToggleGoal(s, 'rep', 'argent_dawn', 'Argent Dawn', 'Honored');
+  env.fvToggleGoal(s, 'rep', 'argent_dawn', 'Argent Dawn', 'Exalted');
+  const ch = env.fvChar(s);
+  assert.equal(ch.goals.length, 2);
+  assert.ok(env.fvHasGoal(ch, 'rep', 'argent_dawn', 'Honored'));
+  env.fvSetRep(s, 'argent_dawn', 'Revered');
+  assert.deepEqual(ch.goals.map((g) => env.fvGoalDone(ch, g, s)), [true, false]);
+  env.fvToggleGoal(s, 'rep', 'argent_dawn', 'Argent Dawn', 'Honored');
+  assert.deepEqual(ch.goals.map((g) => g.target), ['Exalted']);
+});
+
+test('merge keeps each device\'s newer characters and respects removals', () => {
+  const base = env.fvBlankState();
+  const a = JSON.parse(JSON.stringify(base));
+  const b = JSON.parse(JSON.stringify(base));
+  const shared = a.active;
+  // Device A ticks a boss; device B, later, adds a character and ticks Legacy.
+  env.fvToggleHave(a, 'rd_ony_onyxia');
+  const bNew = env.fvAddChar(b, 'Second Alt', 'mage', 'PvE');
+  env.fvToggleLegacy(b, 'lg_mage_60');
+  b.chars[shared].updatedAt = 0; // B never touched the shared one
+  const m = env.fvMerge(a, b);
+  assert.ok(m.chars[shared].have.rd_ony_onyxia, 'A\'s tick survives');
+  assert.ok(m.chars[bNew], 'B\'s new character arrives');
+  assert.ok(m.legacy.lg_mage_60, 'the newer Legacy wins');
+  assert.equal(m.active, shared, 'the active character is this device\'s choice');
+
+  // B removes A\'s character after A last changed it: the removal holds.
+  const c = JSON.parse(JSON.stringify(m));
+  c.active = bNew;
+  c.removed[shared] = m.chars[shared].updatedAt + 10;
+  delete c.chars[shared];
+  const m2 = env.fvMerge(a, c);
+  assert.equal(m2.chars[shared], undefined);
+  // But a change made after the removal brings it back.
+  a.chars[shared].updatedAt = c.removed[shared] + 10;
+  assert.ok(env.fvMerge(a, c).chars[shared]);
+  assert.ok(env.fvSameData(m, env.fvMerge(m, m)));
+});
+
+test('a Battle.net read fills the character in and only ever adds', () => {
+  const s = env.fvBlankState();
+  const id = s.active;
+  env.fvSetRep(s, 'argent_dawn', 'Exalted');
+  env.fvToggleHave(s, 'dg_scholo_rattlegore'); // ticked by hand, unknown to Blizzard
+  const armory = {
+    summary: { name: 'Ashara Duskmantle', level: 60, cls: 'priest', race: 'Night Elf', faction: 'Alliance', guild: 'Night Watch', ruleset: 'PvE' },
+    media: { mainRaw: 'https://render.worldofwarcraft.com/forever-us/character/x-main-raw.png', avatar: 'https://evil.example/x.png' },
+    reputations: [
+      { name: 'Argent Dawn', standing: 'Honored' },        // lower than the member set: ignored
+      { name: 'The League of Arathor', standing: 'Revered' },
+      { name: 'Guardians of Hyjal', standing: 'Friendly' },
+    ],
+    raids: [{ instance: 'Barrow Deeps', bosses: [{ name: 'Chillhowl', kills: 2 }, { name: 'Amethrax', kills: 0 }] }],
+    dungeons: [{ instance: 'Blackrock Depths', bosses: [{ name: 'Emperor Dagran Thaurissan', kills: 1 }] }],
+    professions: [{ name: 'Tailoring', skill: 300 }, { name: 'Fishing', skill: 250 }],
+    pvp: { rank: 7 },
+    equipment: [{ name: 'Wand of Eternal Light' }],
+    mounts: [], pets: [], toys: [],
+    readAt: 1,
+  };
+  const changes = env.fvApplyArmory(s, id, armory, D);
+  const ch = s.chars[id];
+  assert.equal(ch.name, 'Ashara Duskmantle');
+  assert.equal(ch.cls, 'priest');
+  assert.equal(ch.ruleset, 'PvE');
+  assert.equal(ch.bnet.guild, 'Night Watch');
+  assert.equal(ch.bnet.render.mainRaw, armory.media.mainRaw);
+  assert.equal(ch.bnet.render.avatar, undefined, 'only Blizzard\'s render host is kept');
+  assert.equal(ch.reps.argent_dawn, 'Exalted');
+  assert.equal(ch.reps.league_defilers, 'Revered');
+  assert.equal(ch.reps.guardians_hyjal, 'Friendly');
+  assert.ok(ch.have.rd_barrow_chillhowl);
+  assert.ok(ch.have.at_brooch_chill, 'the shard step follows its boss');
+  assert.ok(!ch.have.rd_barrow_amethrax);
+  assert.ok(ch.have.dg_brd_thaurissan);
+  assert.ok(ch.have.dg_scholo_rattlegore, 'a hand tick is never removed');
+  assert.ok(ch.have.pf_tailoring_300 && ch.have.pf_tailoring_75);
+  assert.ok(ch.have.fi_artisan);
+  assert.ok(ch.have.pv_rank_7 && !ch.have.pv_rank_8);
+  assert.ok(ch.have[env.fvBisId('priest', D.gear.bis.priest.slots.find((x) => x.item === 'Wand of Eternal Light'))]);
+  for (const lg of ['lg_priest_60', 'lg_tailoring_300', 'lg_tailoring_150', 'lg_rank3', 'lg_rank7']) assert.ok(s.legacy[lg], lg);
+  assert.ok(!s.legacy.lg_rank10);
+  assert.ok(changes.length > 5);
+  // Twice is the same as once.
+  assert.equal(env.fvApplyArmory(s, id, armory, D).length, 0);
+});
+
+test('the digest Tabard reads is a summary, raid by raid', () => {
+  const s = env.fvBlankState();
+  env.fvToggleHave(s, 'rd_hyjal_bandalar');
+  env.fvAddCustomGoal(s, 'Farm 20 Black Lotus');
+  const d = env.fvDigest(s, D);
+  assert.equal(d.chars.length, 1);
+  const hy = d.chars[0].raids.find((r) => r.id === 'rd_hyjal');
+  assert.deepEqual({ done: hy.done, total: hy.total }, { done: 1, total: 13 });
+  assert.deepEqual([...d.chars[0].goals], ['Farm 20 Black Lotus']);
+  assert.equal(d.chars[0].goalsOpen, 1);
+});
+
+test('a fresh device joins the synced plan instead of keeping its empty placeholder', () => {
+  const server = env.fvBlankState();
+  env.fvAddChar(server, 'Ashara Duskmantle', 'priest', 'PvE');
+  env.fvRemoveChar(server, Object.keys(server.chars)[0]);
+  const fresh = env.fvBlankState();
+  const m = env.fvMerge(fresh, server);
+  assert.deepEqual(Object.values(m.chars).map((c) => c.name), ['Ashara Duskmantle']);
+  assert.equal(m.active, server.active);
+  // A placeholder the member renamed is theirs, and stays.
+  const named = env.fvBlankState();
+  named.chars[named.active].name = 'Mine';
+  named.chars[named.active].updatedAt = 5;
+  assert.equal(Object.keys(env.fvMerge(named, server).chars).length, 2);
 });

@@ -114,7 +114,7 @@ const FOREVER = {
   /* ── REPUTATION ─────────────────────────────────────────────────────────── */
   reps: [
     {
-      id: 'guardians_hyjal', name: 'Guardians of Hyjal', where: 'Summit of Eternity, Mount Hyjal · Rhylin Stonethorn, Aisarra Nightmeadow', tags: ['Raid prep', 'Crafting', 'New in Forever'], conf: 'forever', goal: 'Revered',
+      id: 'guardians_hyjal', api: ['Guardians of Hyjal'], name: 'Guardians of Hyjal', where: 'Summit of Eternity, Mount Hyjal · Rhylin Stonethorn, Aisarra Nightmeadow', tags: ['Raid prep', 'Crafting', 'New in Forever'], conf: 'forever', goal: 'Revered',
       why: 'Crafted **Tier 1** patterns and the **Rousing Seed Pod** that lets you wear two crafted tier pieces.',
       grind: 'The Mount Hyjal chain (150-200 per quest: Return to Jereman, Paying Back the Pact, The Wild King Must Die and the rest). Hyjal Summit trash counts only to Friendly; each of the 13 bosses is 275.',
       rewards: [
@@ -126,7 +126,7 @@ const FOREVER = {
       cost: 'Raid-paced. Roughly 3,500 a week from a full Hyjal clear.',
     },
     {
-      id: 'watchers', name: 'The Watchers', where: 'Nelanna Keeneye, Lake Kel\'Theril, Winterspring', tags: ['Raid prep', 'Mount', 'New in Forever'], conf: 'forever',
+      id: 'watchers', api: ['The Watchers'], name: 'The Watchers', where: 'Nelanna Keeneye, Lake Kel\'Theril, Winterspring', tags: ['Raid prep', 'Mount', 'New in Forever'], conf: 'forever',
       why: 'Four lines of signet rings, the **Brooch of the Wardens** that opens the end of Barrow Deeps, and a mount.',
       grind: 'Barrow Deeps: trash to Friendly; the first five bosses give 770 each; an **Unsullied Owl Statuette** from trash is 1,500.',
       rewards: [
@@ -159,7 +159,7 @@ const FOREVER = {
       cost: 'Librams drop in Dire Maul and sell on the auction house.',
     },
     {
-      id: 'theramore_darkspear', name: 'Theramore Expeditionary Force / Darkspear Raiders', where: 'Darkspear Islands battleground · Bryanna Embreeze / Creeg Bothunk', tags: ['PvP', 'New in Forever', 'Legacy'], conf: 'forever',
+      id: 'theramore_darkspear', api: ['Theramore Expeditionary Force', 'Darkspear Raiders'], name: 'Theramore Expeditionary Force / Darkspear Raiders', where: 'Darkspear Islands battleground · Bryanna Embreeze / Creeg Bothunk', tags: ['PvP', 'New in Forever', 'Legacy'], conf: 'forever',
       why: 'Epic item level 65 **shoulders and gloves** at Exalted, and a Legacy Point.',
       grind: 'Play Darkspear Islands, the new 15v15 battleground (four bases and a central flag, first to 2,000).',
       rewards: [
@@ -169,7 +169,7 @@ const FOREVER = {
       ],
     },
     {
-      id: 'stormpike_frostwolf', name: 'Stormpike Guard / Frostwolf Clan', where: 'Alterac Mountains · Jekyll Flandring / Grunnda Wolfheart', tags: ['PvP', 'Mount', 'Legacy'], conf: 'forever',
+      id: 'stormpike_frostwolf', api: ['Stormpike Guard', 'Frostwolf Clan'], name: 'Stormpike Guard / Frostwolf Clan', where: 'Alterac Mountains · Jekyll Flandring / Grunnda Wolfheart', tags: ['PvP', 'Mount', 'Legacy'], conf: 'forever',
       why: '**The Unstoppable Force**, **The Immovable Object**, **Lei of the Lifegiver**, the AV mount, and a Legacy Point.',
       grind: 'Alterac Valley (levels 51-60, the original 1.12 version). Since 25 November towers, graveyards, the mine and lieutenants pay more and the general less, so play the objectives.',
       rewards: [
@@ -179,7 +179,7 @@ const FOREVER = {
       ],
     },
     {
-      id: 'league_defilers', name: 'League of Arathor / The Defilers', where: 'Refuge Pointe / Hammerfall, Arathi Highlands', tags: ['PvP', 'Legacy'], conf: 'forever',
+      id: 'league_defilers', api: ['The League of Arathor', 'The Defilers'], name: 'League of Arathor / The Defilers', where: 'Refuge Pointe / Hammerfall, Arathi Highlands', tags: ['PvP', 'Legacy'], conf: 'forever',
       why: 'The **Ironbark Staff** for casters, Highlander\'s and Defiler\'s sets, and a Legacy Point.',
       grind: 'Arathi Basin, 15v15.',
       rewards: [
@@ -188,7 +188,7 @@ const FOREVER = {
       ],
     },
     {
-      id: 'silverwing_warsong', name: 'Silverwing Sentinels / Warsong Outriders', where: 'Silverwing Grove, Ashenvale / Mor\'shan Base Camp', tags: ['PvP', 'Legacy'], conf: 'forever',
+      id: 'silverwing_warsong', api: ['Silverwing Sentinels', 'Warsong Outriders'], name: 'Silverwing Sentinels / Warsong Outriders', where: 'Silverwing Grove, Ashenvale / Mor\'shan Base Camp', tags: ['PvP', 'Legacy'], conf: 'forever',
       why: 'Leggings in every armor type, class bracers, and a Legacy Point.',
       grind: 'Warsong Gulch, 10v10.',
       rewards: [
@@ -198,7 +198,7 @@ const FOREVER = {
       ],
     },
     {
-      id: 'timbermaw', name: 'Timbermaw Hold', where: 'Gorn One Eye and Meilosh, Timbermaw Hold, Felwood', tags: ['Crafting', 'Enchants'], conf: 'forever',
+      id: 'timbermaw', api: ['Timbermaw Hold'], name: 'Timbermaw Hold', where: 'Gorn One Eye and Meilosh, Timbermaw Hold, Felwood', tags: ['Crafting', 'Enchants'], conf: 'forever',
       why: 'Safe passage to Winterspring, **Enchant Weapon - Agility**, and new Blacksmithing plans.',
       grind: 'Deadwood (Felwood) and Winterfall (Winterspring) furbolgs, 25 each; feather and bead turn-ins. New Blackmaw quests in northern Azshara, and Severed Legashi Horns to Ekkal.',
       rewards: [
@@ -208,7 +208,7 @@ const FOREVER = {
       ],
     },
     {
-      id: 'barkskin', name: 'Barkskin Burrow', where: 'Dala Fairmaw, Mount Hyjal', tags: ['Crafting', 'New in Forever'], conf: 'forever',
+      id: 'barkskin', api: ['Barkskin Burrow'], name: 'Barkskin Burrow', where: 'Dala Fairmaw, Mount Hyjal', tags: ['Crafting', 'New in Forever'], conf: 'forever',
       why: 'An 18-slot bag, a new glove enchant, and the **Alchemist\'s Stone** recipe.',
       grind: 'Starts Hostile. Deadwood furbolgs, and the repeatable "Beads for Brerufa": 8 Deadwood Tribal Beads for 150.',
       rewards: [
@@ -227,7 +227,7 @@ const FOREVER = {
       ],
     },
     {
-      id: 'supply', name: 'Azeroth Commerce Authority / Durotar Supply and Logistics', where: 'Three Corners, Redridge / west of the Crossroads, Barrens', tags: ['Crafting', 'Mount', 'New in Forever'], conf: 'forever',
+      id: 'supply', api: ['Azeroth Commerce Authority', 'Durotar Supply and Logistics'], name: 'Azeroth Commerce Authority / Durotar Supply and Logistics', where: 'Three Corners, Redridge / west of the Crossroads, Barrens', tags: ['Crafting', 'Mount', 'New in Forever'], conf: 'forever',
       why: 'Profession recipes you cannot get anywhere else, a toy, a pet, and the **Pack Kodo**.',
       grind: 'Fill Waylaid Crates and Craftsman\'s Writs for **Merchant\'s Favor**. Your first crate gives a Shipping Label quest worth 50.',
       rewards: [
@@ -263,7 +263,7 @@ const FOREVER = {
       rewards: [{ at: 'Exalted', text: 'That race\'s mounts (200g for epic).' }],
     },
     {
-      id: 'thorium', name: 'Thorium Brotherhood', where: 'Lokhtos Darkbargainer, Blackrock Depths', tags: ['Crafting', 'Not live yet'], conf: 'check',
+      id: 'thorium', api: ['Thorium Brotherhood'], name: 'Thorium Brotherhood', where: 'Lokhtos Darkbargainer, Blackrock Depths', tags: ['Crafting', 'Not live yet'], conf: 'check',
       why: 'Dark Iron and Corehound patterns, and fire resistance. Mostly waiting on Molten Core.',
       grind: 'Searing Gorge flux quests (25 each), A Binding Contract (1,000), Dark Iron Ore (10 ore for 50). The Fiery Core, Lava Core and Core Leather turn-ins need Molten Core, which is not in the game.',
       rewards: [{ at: 'Friendly+', text: 'Resist cloak enchants are usable today; most Dark Iron plans need Molten Core materials.' }],
@@ -406,7 +406,7 @@ const FOREVER = {
     },
 
     raids: [
-      { name: 'Barrow Deeps', where: 'Entrances via Mount Hyjal, Winterspring or Blackmaw Hold', size: '10', conf: 'forever', loot: 'Eight bosses: five open (Khalith the Dreadspinner, Amethrax, Elder Tangleclaw and Ravus & Darlissa among them; guides disagree on the fifth), then Well of Sorrow, Del\'lynar Songwood and Sonya Darkhallow behind the prison door. Item level 75 chase pieces. World first found a hidden bonus boss, **Umbrinoth**.', attune: 'None to enter. The last three bosses need the **Brooch of the Wardens** (The Watchers).' },
+      { name: 'Barrow Deeps', where: 'Entrances via Mount Hyjal, Winterspring or Blackmaw Hold', size: '10', conf: 'forever', loot: 'Eight bosses: five open in any order (Chillhowl, Khalith the Dreadspinner, Amethrax, Elder Tangleclaw, Well of Sorrow), then Ravus and Darlissa, Del\'lynar Songwood and Sonya Darkhallow behind the prison door. Umbrinoth is hidden behind Sonya. Item level 75 chase pieces. World first found a hidden bonus boss, **Umbrinoth**.', attune: 'None to enter. The last three bosses need the **Brooch of the Wardens** (The Watchers).' },
       { name: 'Hyjal Summit', where: 'Mount Hyjal', size: '20', conf: 'forever', loot: '13 bosses on branching routes, ending with the Council of Thorns. Tier 1 tokens (Shoulders: Kathris the Haunted, Chest: The Wild King, Boots: Tracker Stillwind). The Wild King also drops the **Gray Druid Moose**.', attune: 'None' },
       { name: 'Onyxia\'s Lair', where: 'Dustwallow Marsh', size: '40', conf: 'forever', loot: 'Onyxia. The Tier 1 helm token is reported but contested. Breathes on Quel\'Serrar.', attune: '**Drakefire Amulet** in your bags (revised chain; see the path above)' },
       { name: 'Molten Core, BWL, ZG, AQ, Naxxramas', where: 'Not in the game', size: '-', conf: 'check', loot: 'Blizzard says Molten Core and BWL will return "familiar but changed". A "revamped iconic raid" is on the Summer 2027 roadmap but has not been named.', attune: 'Not live' },
@@ -700,3 +700,236 @@ const FOREVER = {
 
   L.build = 'A common level 60 raider build with 16 points: Gourmand 3, Reinforce 5, The Quick and the Dead 2, Reagent Economy 1, Permanence 2, Diplomat 3. Move points into Diplomat for a reputation push or For Great Honor for a PvP season. Rows open at 5 and 10 points spent in a tree.';
 })(FOREVER.legacy);
+
+/* ── MILESTONES: every goal broken into the steps that make it ───────────────
+   A track is one thing worth finishing (a raid, a dungeon, an attunement, a
+   profession, the PvP ladder) and its steps are what you tick on the way.
+   Steps with `auto` are ticked by a Battle.net refresh: `boss` (and `alt`
+   spellings) by a kill in the encounter journal, `skill`/`at` by profession
+   skill, `rank` by the PvP rank. Everything else is ticked by hand.
+   Step ids are permanent: renaming a boss must never untick anyone. */
+(function buildTracks(F) {
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  // A track whose steps are boss kills.
+  const bosses = (id, title, section, conf, note, names, extra) => ({
+    id, title, section, conf, note, ...(extra || {}),
+    steps: names.map((n) => {
+      const [name, opts] = Array.isArray(n) ? n : [n, {}];
+      return { id: `${id}_${slug(opts.key || name)}`, title: name, note: opts.note, bonus: opts.bonus, auto: { boss: opts.boss || name, alt: opts.alt } };
+    }),
+  });
+
+  const raids = [
+    bosses('rd_ony', 'Onyxia\'s Lair', 'raids', 'forever', '40 players. Drakefire Amulet in your bags. A Legacy Point the first time.', ['Onyxia'], { legacy: 'lg_lair', size: '40' }),
+    bosses('rd_hyjal', 'Hyjal Summit', 'raids', 'forever', '20 players. Bandalar opens three wings you can clear in any order; all three open the Rootspire finale. Each kill is 275 Guardians of Hyjal reputation; all 13 is a Legacy Point.', [
+      ['Bandalar', { note: 'The Rootspire. Opens all three wings.', alt: ['Bandalar, Summit Guardian', 'Summit Guardian'] }],
+      ['Ancient of Decay', { note: 'Verdant Labyrinth (east)' }],
+      ['Time-Lost Battalion', { note: 'Verdant Labyrinth. Three commanders in one fight.' }],
+      ['Sylvestris Dusksong', { note: 'Verdant Labyrinth' }],
+      ['Old Gloomlurker', { note: 'Undergrove (north)' }],
+      ['Gharalis the Abyssal', { note: 'Undergrove' }],
+      ['Kathris the Haunted', { note: 'Undergrove. Tier 1 shoulder token.', alt: ['Kathris'] }],
+      ['Anara Chillwind', { note: 'Southern Peaks (south)' }],
+      ['Elder Minderel', { note: 'Southern Peaks' }],
+      ['Tracker Stillwind', { note: 'Southern Peaks. Tier 1 boot token.' }],
+      ['Council of Thorns', { note: 'Rootspire finale, once all three wings are clear.' }],
+      ['Nythus the Dreambound', { note: 'Drops the Twisted Bough of the World Tree, which starts Taldramir.' }],
+      ['The Wild King', { note: 'The last boss. Tier 1 chest token and the rare Gray Druid Moose.' }],
+    ], { legacy: 'lg_wilds', size: '20', expect: 13 }),
+    bosses('rd_barrow', 'Barrow Deeps', 'raids', 'forever', '10 players. Five bosses open in any order; three more behind the Vord\'anaar Prison door, which the Brooch of the Wardens opens. All 8 is a Legacy Point; Umbrinoth is a hidden bonus and does not count.', [
+      'Chillhowl', ['Khalith the Dreadspinner', { note: 'Fought with Broodweaver Arrax.' }], 'Amethrax', 'Elder Tangleclaw', 'Well of Sorrow',
+      ['Ravus and Darlissa', { note: 'Behind the prison door.', alt: ['Ravus & Darlissa'] }],
+      ['Del\'lynar Songwood', { note: 'Behind the prison door.' }],
+      ['Sonya Darkhallow', { note: 'The last of the eight.' }],
+      ['Umbrinoth', { note: 'Hidden: resurrect Sonya with a class resurrection, talk to her and follow the passage she opens.', bonus: true }],
+    ], { legacy: 'lg_deeps', size: '10', expect: 8 }),
+  ];
+
+  const dungeons = [
+    bosses('dg_brd', 'Blackrock Depths', 'dungeons', 'classic', 'Emperor Thaurissan drops Hand of Justice, Ironfoe and Emperor\'s Seal. Lord Incendius is one of the Three Kings of Flame for Tier 0.5.', [
+      'High Interrogator Gerstahn', 'Lord Roccor', 'Houndmaster Grebmar', ['Ring of Law', { note: 'One of six arena champions.' }],
+      'Pyromancer Loregrain', 'Lord Incendius', 'Warder Stilgiss', 'Fineous Darkvire', 'Bael\'Gar', 'General Angerforge',
+      'Golem Lord Argelmach', 'Hurley Blackbreath', 'Phalanx', 'Ribbly Screwspigot', 'Plugger Spazzring', 'Ambassador Flamelash',
+      ['The Seven', { alt: ['Doom\'rel'] }], 'Magmus',
+      ['Princess Moira Bronzebeard', { key: 'moira' }], ['Emperor Dagran Thaurissan', { key: 'thaurissan' }],
+    ]),
+    bosses('dg_lbrs', 'Lower Blackrock Spire', 'dungeons', 'classic', 'Tier 0 shoulders, gloves and boots for several classes, and the Arcanite Reaper plans from Bannok Grimaxe.', [
+      'Highlord Omokk', 'Shadow Hunter Vosh\'gajin', 'War Master Voone', 'Mother Smolderweb', 'Urok Doomhowl', 'Quartermaster Zigris',
+      'Halycon', 'Gizrul the Slavener', 'Overlord Wyrmthalak',
+    ]),
+    bosses('dg_ubrs', 'Upper Blackrock Spire', 'dungeons', 'classic', 'The Tier 0 chest from Drakkisath, and the end of both Onyxia attunements.', [
+      'Pyroguard Emberseer', 'Solakar Flamewreath', 'Goraluk Anvilcrack', ['Warchief Rend Blackhand', { alt: ['Gyth'] }], 'The Beast', 'General Drakkisath',
+    ]),
+    bosses('dg_scholo', 'Scholomance', 'dungeons', 'classic', 'The Tier 0 helm from Gandling. About 13 Undermine Reals a clear.', [
+      'Kirtonos the Herald', 'Jandice Barov', 'Rattlegore', 'Marduk Blackpool', 'Vectus', 'Ras Frostwhisper', 'Instructor Malicia',
+      'Doctor Theolen Krastinov', 'Lorekeeper Polkelt', 'The Ravenian', 'Lord Alexei Barov', 'Lady Illucia Barov', 'Darkmaster Gandling',
+    ]),
+    bosses('dg_strat_live', 'Stratholme: Live side', 'dungeons', 'classic', 'Balnazzar and the Scarlet side. Archivist Galford for Tier 0 gloves.', [
+      'The Unforgiven', 'Timmy the Cruel', 'Cannon Master Willey', 'Archivist Galford', ['Balnazzar', { alt: ['Grand Crusader Dathrohan'] }],
+    ]),
+    bosses('dg_strat_ud', 'Stratholme: Undead side', 'dungeons', 'classic', 'Baron Rivendare: Tier 0 legs and the Deathcharger\'s Reins lottery. The 45-minute run is part of Tier 0.5.', [
+      'Magistrate Barthilas', 'Nerub\'enkan', 'Baroness Anastari', 'Maleki the Pallid', 'Ramstein the Gorger', 'Baron Rivendare',
+    ]),
+    bosses('dg_dme', 'Dire Maul: East', 'dungeons', 'classic', 'Alzzin the Wildshaper, and Isalien for Tier 0.5.', [
+      'Pusillin', 'Zevrim Thornhoof', 'Hydrospawn', 'Lethtendris', 'Alzzin the Wildshaper',
+    ]),
+    bosses('dg_dmw', 'Dire Maul: West', 'dungeons', 'classic', 'Shen\'dralar reputation and the library. Lorekeeper Lydros starts Quel\'Serrar.', [
+      'Tendris Warpwood', 'Illyanna Ravenoak', 'Magister Kalendris', 'Immol\'thar', 'Prince Tortheldrin',
+    ]),
+    bosses('dg_dmn', 'Dire Maul: North', 'dungeons', 'classic', 'Leave the guards alive for a tribute run: the best gold per hour at 58-60.', [
+      'Guard Mol\'dar', 'Stomper Kreeg', 'Guard Fengus', 'Guard Slip\'kik', 'Captain Kromcrush', 'Cho\'Rush the Observer', 'King Gordok',
+    ]),
+    bosses('dg_blackmaw', 'Blackmaw Hold', 'dungeons', 'forever', 'New level 55-60 dungeon, west of Timbermaw Hold in Azshara. Every boss drops a Blackmaw Pouch; Varrox\'s room holds a Barrow Deeps portal. Guides disagree on the order of the middle bosses.', [
+      'Impaan the Imprisoner', 'Withermaw', 'Bonesnout the Unbroken',
+      ['Unbound Spirit', { note: 'Talk to Elder Bramblesnap to start it.' }],
+      'Elder Shaman Bloodmane',
+      ['Blackmaw Behemoth', { note: 'With Clawbert. Behemoth Bones.', alt: ['Clawbert', 'Clawbert and Blackmaw Behemoth'] }],
+      ['Varrox Bleakhoof', { note: 'The last boss.' }],
+    ]),
+    bosses('dg_shaper', 'Shaper\'s Terrace', 'dungeons', 'forever', 'New level 58-60 dungeon above Marshal\'s Refuge, Un\'Goro. Non-linear: four console bosses, each summoned with 15 Power Crystals of its colour, unlock Nanaya. About 10 Undermine Reals a clear.', [
+      ['Cinder', { note: 'Red crystals.' }], ['Bolt', { note: 'Yellow crystals.' }],
+      ['Snowtalon', { note: 'Blue crystals; panel behind the waterfall at the Tribunal of Ages.' }], ['Vitrix', { note: 'Green crystals; Regrowth Vestibule.' }],
+      ['Nanaya', { note: 'The titan watcher, once all four consoles are done.' }],
+      ['Thunderhoof', { note: 'Optional. Deep Jungle Rifle.', bonus: true }],
+      ['Titanosaur', { note: 'Optional; far west on the Path of the Shaper.', bonus: true }],
+      ['Izha\'Rel and Tor\'Rel', { note: 'Optional pair.', bonus: true, alt: ['Izha\'Rel', 'Tor\'Rel'] }],
+      ['Venomridge', { note: 'Optional.', bonus: true }],
+      ['Direhorn Matriarch', { note: 'Optional.', bonus: true }],
+    ]),
+  ];
+
+  const attune = [
+    { id: 'at_ony_a', title: 'Onyxia attunement (Alliance)', section: 'attune', conf: 'forever', faction: 'Alliance',
+      note: 'The Classic chain, unchanged in Forever: 16 quests from level 48. Several Blackrock Depths runs, then UBRS. The amulet only has to be in your bags.', steps: [
+        { id: 'at_ony_a_start', title: '"Dragonkin Menace": Helendis Riverhorn, Morgan\'s Vigil, Burning Steppes' },
+        { id: 'at_ony_a_masters', title: '"The True Masters": Solomon, Bolvar, Lady Prestor, Maxwell and Ragged John (six parts)' },
+        { id: 'at_ony_a_windsor', title: 'Find Marshal Windsor in the BRD Detention Block' },
+        { id: 'at_ony_a_note', title: '"A Crumpled Up Note" and "A Shred of Hope": Argelmach and Angerforge, BRD', auto: { boss: 'General Angerforge' } },
+        { id: 'at_ony_a_jailbreak', title: '"Jail Break!": escort Windsor out of BRD' },
+        { id: 'at_ony_a_masquerade', title: '"The Great Masquerade": escort Windsor into Stormwind Keep' },
+        { id: 'at_ony_a_eye', title: '"The Dragon\'s Eye": Haleh, Mazthoril, Winterspring' },
+        { id: 'at_ony_a_drakk', title: 'Kill General Drakkisath (UBRS) and take his blood to Haleh', auto: { boss: 'General Drakkisath' } },
+        { id: 'at_ony_a_amulet', title: 'Receive the **Drakefire Amulet**' },
+      ] },
+    { id: 'at_ony_h', title: 'Onyxia attunement (Horde)', section: 'attune', conf: 'forever', faction: 'Horde',
+      note: 'Classic\'s chain with a new opener, "Blood and Thunder". 15 quests from level 55: LBRS, then UBRS.', steps: [
+        { id: 'at_ony_h_start', title: '"Blood and Thunder": Warlord Goretooth, Kargath, Badlands' },
+        { id: 'at_ony_h_lbrs', title: '"Warlord\'s Command": Omokk, Voone, Wyrmthalak and the Blackrock documents, LBRS', auto: { boss: 'Overlord Wyrmthalak' } },
+        { id: 'at_ony_h_rend', title: '"Eitrigg\'s Wisdom" and "For The Horde!": Warchief Rend\'s head, UBRS', auto: { boss: 'Warchief Rend Blackhand' } },
+        { id: 'at_ony_h_rexxar', title: 'Find Rexxar in Desolace, then Myranda the Hag in Western Plaguelands' },
+        { id: 'at_ony_h_eyes', title: '"Oculus Illusions": 20 Black Dragonspawn Eyes, Blackrock Spire' },
+        { id: 'at_ony_h_ember', title: '"Emberstrife": his den in the Wyrmbog, wearing the amulet' },
+        { id: 'at_ony_h_skulls', title: '"The Test of Skulls": Scryer, Somnus, Chronalis and Axtroz' },
+        { id: 'at_ony_h_drakk', title: 'Kill General Drakkisath (UBRS) and take his blood to Rexxar', auto: { boss: 'General Drakkisath' } },
+        { id: 'at_ony_h_amulet', title: 'Receive the **Drakefire Amulet**' },
+      ] },
+    { id: 'at_brooch', title: 'Brooch of the Wardens', section: 'attune', conf: 'forever',
+      note: 'Opens the Vord\'anaar Prison door, Barrow Deeps. One holder per raid is enough, so guides funnel all five shards to one player. Each shard drops once per boss per week.', steps: [
+        { id: 'at_brooch_chill', title: 'Corrupted Chillhowl Shard (Chillhowl)', auto: { boss: 'Chillhowl' } },
+        { id: 'at_brooch_dread', title: 'Corrupted Dreadspinner Shard (Khalith)', auto: { boss: 'Khalith the Dreadspinner' } },
+        { id: 'at_brooch_ameth', title: 'Corrupted Amethrax Shard (Amethrax)', auto: { boss: 'Amethrax' } },
+        { id: 'at_brooch_tangle', title: 'Corrupted Tangleclaw Shard (Elder Tangleclaw)', auto: { boss: 'Elder Tangleclaw' } },
+        { id: 'at_brooch_sorrow', title: 'Corrupted Sorrowful Shard (Well of Sorrow)', auto: { boss: 'Well of Sorrow' } },
+        { id: 'at_brooch_gem', title: 'Combine them into the Corrupted Gemstone; take it to Thera Duskwhisper, Winterspring' },
+        { id: 'at_brooch_rep', title: 'The Watchers to Honored', rep: { id: 'watchers', at: 'Honored' } },
+        { id: 'at_brooch_mats', title: '"Secret of the Barrow Deeps": 2 Arcanite Bar, 1 Greater Eternal Essence, 1 Intricate Filigree (Nelanna Keeneye)' },
+        { id: 'at_brooch_made', title: 'Receive the **Brooch of the Wardens**' },
+      ] },
+    { id: 'at_seal', title: 'Seal of Ascension (UBRS key)', section: 'attune', conf: 'classic',
+      note: 'Only one person in the group needs it in Forever. Starts with Vaelan, just inside Lower Blackrock Spire.', steps: [
+        { id: 'at_seal_start', title: 'Take the Unadorned Seal of Ascension from Vaelan' },
+        { id: 'at_seal_omokk', title: 'Gemstone of Spirestone: Highlord Omokk', auto: { boss: 'Highlord Omokk' } },
+        { id: 'at_seal_voone', title: 'Gemstone of Smolderthorn: War Master Voone', auto: { boss: 'War Master Voone' } },
+        { id: 'at_seal_wyrm', title: 'Gemstone of Bloodaxe: Overlord Wyrmthalak', auto: { boss: 'Overlord Wyrmthalak' } },
+        { id: 'at_seal_forge', title: 'Forge the seal on a Wyrmcult dragon (Emberstrife, Wyrmbog)' },
+      ] },
+  ];
+
+  const crafts = ['Alchemy', 'Blacksmithing', 'Enchanting', 'Engineering', 'Leatherworking', 'Tailoring'];
+  const others = ['Herbalism', 'Mining', 'Skinning', 'Cooking', 'First Aid', 'Fishing'];
+  const tiers = [[75, 'Apprentice'], [150, 'Journeyman'], [225, 'Expert'], [300, 'Artisan']];
+  const professions = [...crafts, ...others].map((p) => ({
+    id: `pf_${slug(p)}`, title: p, section: 'professions', conf: 'forever', craft: crafts.includes(p),
+    note: crafts.includes(p) ? 'Each of 150, 225 and 300 is a Legacy Point.' : 'Pays no Legacy Points, but feeds the crafts that do.',
+    steps: tiers.map(([at, name]) => ({
+      id: `pf_${slug(p)}_${at}`, title: `${name} ${p} (${at})`, auto: { skill: p, at },
+      legacy: crafts.includes(p) && at >= 150 ? `lg_${slug(p)}_${at}` : undefined,
+    })),
+  }));
+
+  const pvp = [{
+    id: 'pv_ladder', title: 'The PvP ladder', section: 'pvp', conf: 'forever',
+    note: 'Ranks reset each 10-week Field of Honor season. A refresh reads your current rank.',
+    steps: F.pvp.ranks.map((r) => ({
+      id: `pv_rank_${r.rank}`, title: `Rank ${r.rank}: ${r.title}`, note: r.reward, auto: { rank: Number(r.rank) },
+      legacy: ['3', '7', '10', '13', '14'].includes(r.rank) ? `lg_rank${r.rank}` : undefined,
+    })),
+  }, {
+    id: 'pv_foh', title: 'Field of Honor season', section: 'pvp', conf: 'forever',
+    note: 'Weekly tasks from Wizzik Dustfizz, Gadgetzan. Weeks 4, 7 and 10 each give a Legacy Point.',
+    steps: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((w) => ({
+      id: `pv_foh_${w}`, title: `Week ${w}`, legacy: [4, 7, 10].includes(w) ? `lg_foh${w}` : undefined,
+    })),
+  }];
+
+  const gear = [{
+    id: 'g_t0', title: 'Tier 0 (Dungeon Set 1)', section: 't0', conf: 'classic',
+    note: 'A full set is the entry ticket to Tier 0.5, and the pieces are consumed by it.',
+    steps: [
+      { id: 't0_head', title: 'Head: Darkmaster Gandling, Scholomance' },
+      { id: 't0_shoulders', title: 'Shoulders: a class-specific boss (see the table)' },
+      { id: 't0_chest', title: 'Chest: General Drakkisath, UBRS' },
+      { id: 't0_wrist', title: 'Wrists: trash in the five 60 dungeons (BoE)' },
+      { id: 't0_hands', title: 'Gloves: a class-specific boss (BoE)' },
+      { id: 't0_waist', title: 'Belt: trash in the five 60 dungeons (BoE)' },
+      { id: 't0_legs', title: 'Legs: Baron Rivendare, Stratholme' },
+      { id: 't0_feet', title: 'Boots: a class-specific boss (see the table)' },
+    ],
+  }, {
+    id: 'lgd_quelserrar', title: 'Quel\'Serrar', section: 'legend', conf: 'forever',
+    note: 'Warriors and paladins. The Classic chain. Forever guides do not say whether Lydros asks for anything extra, so read his quest text before you raid.',
+    steps: [
+      { id: 'qs_book', title: 'Loot or buy **Foror\'s Compendium of Dragon Slaying** (very rare, Dire Maul, tradeable)' },
+      { id: 'qs_lydros', title: 'Return it to the Athenaeum: Lorekeeper Lydros, Dire Maul West (Crescent Key)' },
+      { id: 'qs_mats', title: '"The Forging of Quel\'Serrar": take the **Unfired Ancient Blade**' },
+      { id: 'qs_breath', title: 'Drop the blade where Onyxia breathes fire, and loot the Heated Ancient Blade', auto: { boss: 'Onyxia' } },
+      { id: 'qs_corpse', title: 'Use it on Onyxia\'s corpse before she is skinned (Treated Ancient Blade)' },
+      { id: 'qs_done', title: 'Return to Lydros for **Quel\'Serrar** and 200 Shen\'dralar reputation' },
+    ],
+  }, {
+    id: 'lgd_taldramir', title: 'Taldramir, the Whispering Wood', section: 'legend', conf: 'check',
+    note: 'Healer staff for priests, shamans and druids. The first three steps are confirmed in game; the rest is datamined, and nobody has reported finishing it yet.',
+    steps: [
+      { id: 'tal_bough', title: 'Twisted Bough of the World Tree from Nythus the Dreambound, Hyjal Summit', auto: { boss: 'Nythus the Dreambound' } },
+      { id: 'tal_noruu', title: 'Equip it and talk to Noruu at the Mount Hyjal inn: "Saturated Power"' },
+      { id: 'tal_seed', title: 'Seed of the World Tree from the bottom of the Well of Eternity (bring water breathing)' },
+      { id: 'tal_dreamers', title: '"Communing with Dreamers", "The Book Thief", "Make a Deal": Elaren Stargrove, Moonglade' },
+      { id: 'tal_archimonde', title: 'Archimonde\'s Fall, a solo scenario (datamined)' },
+      { id: 'tal_vessels', title: 'Six profession vessels from 300-skill crafters (datamined)' },
+      { id: 'tal_ritual', title: 'The moonwell ritual and the Un\'Goro pylons (datamined)' },
+      { id: 'tal_wildking', title: 'Kill The Wild King, then the final quest (datamined)', auto: { boss: 'The Wild King' } },
+    ],
+  }, {
+    id: 'fi_pagle', title: 'Nat Pagle, Angler Extreme', section: 'fishing', conf: 'forever',
+    note: 'Tidefury Cove, Dustwallow Marsh. Four rare fish teach Artisan Fishing.',
+    steps: [
+      { id: 'fi_mahi', title: 'Misty Reed Mahi Mahi (Swamp of Sorrows)' },
+      { id: 'fi_striker', title: 'Sar\'theris Striker (Desolace)' },
+      { id: 'fi_ahi', title: 'Feralas Ahi (Feralas)' },
+      { id: 'fi_sailfin', title: 'Savage Coast Blue Sailfin (Stranglethorn Vale)' },
+      { id: 'fi_artisan', title: 'Turn them in and learn **Artisan Fishing**', auto: { skill: 'Fishing', at: 226 } },
+    ],
+  }];
+
+  F.trackSections = [
+    { id: 'raids', name: 'Raid bosses', icon: 'ph-castle-turret' },
+    { id: 'dungeons', name: 'Dungeons', icon: 'ph-skull' },
+    { id: 'attune', name: 'Attunements', icon: 'ph-key' },
+    { id: 't0', name: 'Tier 0', icon: 'ph-shield' },
+    { id: 'legend', name: 'Legendaries', icon: 'ph-sword' },
+    { id: 'professions', name: 'Professions', icon: 'ph-hammer' },
+    { id: 'pvp', name: 'PvP', icon: 'ph-crosshair' },
+    { id: 'fishing', name: 'Fishing', icon: 'ph-fish' },
+  ];
+  F.tracks = [...raids, ...dungeons, ...attune, ...gear, ...professions, ...pvp];
+})(FOREVER);

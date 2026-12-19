@@ -30,7 +30,9 @@ storage and merge logic can be tested without a DOM.
 | `forever.html`, `forever.css` | The WoW: Forever level 60 companion. Its own look (Campfire's), not a theme of `midnight.css` |
 | `img/forever/` | Campfire's textures, Blizzard fan site kit art and class renders, used only by the Forever page. Provenance in its README |
 | `js/data-forever.js` | The Forever catalogue: path, Legacy challenges, reputations, gear, PvP, recipes, collections. Every fact carries a confidence mark |
-| `js/forever.js` | Forever state (one `wow_mn_forever` key, so the Agenda's sync carries it) and rendering. Pure rules on top, tested in `tests/forever.test.js` |
+| `js/forever.js` | Forever state (one `wow_mn_forever` key), its merge, milestones and Battle.net fill-in, and rendering. Pure rules on top, tested in `tests/forever.test.js` |
+| `js/forever-sync.js` | The Forever page's own sign-in strip, sync, Battle.net import and refresh, and the links to Campfire and Tabard |
+| `worker/forever.js` | `/api/forever/*`: the plan store, Blizzard's Forever API, the Campfire lookup, and the digest `/api/share/forever` serves. Tested in `tests/forever-worker.test.js` |
 
 ## Where state actually lives
 
@@ -218,10 +220,55 @@ Ids in the catalogue are what ticks are stored under. Change a title freely;
 never change an id. `tests/forever.test.js` fails on a duplicate id, because
 two entries sharing one share a checkbox.
 
-The page does not load `js/sync.js`. Sync decides which keys the D1 store
-owns through `state.js`, and a page that has not asked the server that
-question would push a second opinion into the blob. Its one key rides the
-Agenda's normal sync instead, the next time the member opens the Agenda.
+### Standalone: sign-in, sync and Battle.net
+
+The page stands on its own. It has a Battle.net sign-in that returns to
+`/forever` (`/auth/login?return=/forever`; the worker accepts only the paths
+in `RETURN_PATHS`), and its own store: KV `forever:<sub>`, holding
+`{ rev, doc, savedAt, digest }`, behind `/api/forever/state`.
+
+Sync is pull, merge, push (`js/forever-sync.js`). A save names the revision
+it started from; if another device saved in between, the worker answers 409
+with its copy, the page merges (`fvMerge`: per character, newest
+`updatedAt` wins; removals are dated tombstones; Legacy goes with whichever
+side ticked last) and saves again. The first read seeds from the retail blob's
+`wow_mn_forever`, where the plan lived before it had a store, and
+`js/sync.js` now leaves that key alone so one plan never has two writers.
+
+Battle.net reads use the Forever namespaces (`profile-forever-<region>`).
+Characters have no realm: they live at `/profile/wow/character/<first-surname>`
+and carry a ruleset instead. `/api/forever/characters` lists the account's
+characters with the member's own token; `/api/forever/armory` reads one, every
+part on its own so a missing part does not sink the rest. A read with the
+member's token is cached for that member only (it can see what a private
+profile hides); a read with the app token is public and shared. On the page,
+`fvApplyArmory` only adds: reputations only move up, and a hand tick is never
+removed.
+
+### Milestones
+
+`FOREVER.tracks` in `js/data-forever.js` is every multi-step goal broken
+into steps: raids boss by boss, dungeons, attunements, Tier 0, legendaries,
+profession tiers, the PvP ladder. A step with `auto` is ticked by a
+Battle.net refresh (`boss` by encounter kill, `skill`/`at` by profession
+skill, `rank` by PvP rank); `rep` by a standing; `legacy` names the Legacy
+challenge the step proves, which `fvLinkLegacy` earns. A track's `expect`
+is how many bosses the raid has, so a track whose list is still incomplete
+cannot earn its clear; `bonus` steps (Umbrinoth, the optional Shaper's
+Terrace bosses) do not count towards it.
+
+Goals point at things rather than copying them: `group` (a track, a path
+phase, Tier 0.5), `step`, `rep` with a standing, `legacy` and `legacypts`
+with a points threshold. A goal's done state is read from what it points at.
+
+### The other sites
+
+`/api/forever/links` asks Campfire's public character search, server side
+(Campfire sends no CORS headers) and cached six hours, so the page can link
+a character's Campfire profile and journey, or invite the member to add it.
+Tabard reads a summary through `/api/share/forever`, gated on the
+`forever.plan` consent switch like every other share scope; see
+`INTEGRATION.md`.
 
 ## Configuration
 
