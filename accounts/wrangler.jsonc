@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "7donuts-accounts",
+  "main": "src/index.js",
+  "compatibility_date": "2026-05-22",
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "accounts.7donuts.dev", "custom_domain": true }
+  ],
+
+  // Secrets live in the dashboard (or `wrangler secret put`), never here:
+  // HUB_SECRET, BNET_CLIENT_ID, BNET_CLIENT_SECRET, DISCORD_CLIENT_ID,
+  // DISCORD_CLIENT_SECRET, CLIENT_SECRET_AGENDA, CLIENT_SECRET_CAMPFIRE,
+  // CLIENT_SECRET_TABARD. Without keep_vars a deploy would wipe them.
+  "keep_vars": true,
+
+  "durable_objects": {
+    "bindings": [{ "name": "DIRECTORY", "class_name": "Directory" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Directory"] }
+  ]
+}

@@ -1,6 +1,10 @@
 import { Store } from './worker/store.js';
 import { DEFAULT_RESET_ANCHOR, validAnchor, weekKeyFor, weekStartMs } from './worker/merge.js';
 import { handleGetPlan, handlePutPlan, handleCharacters, handleArmory, handleLinks, readForeverDigest } from './worker/forever.js';
+import {
+  hubOn, startHubLogin, isHubCallback, finishHubLogin, clearHubCookie, hubLogoutUrl,
+  isSignedOut, markSignedOut, handleHubBackchannel,
+} from './worker/hub.js';
 
 // ── JWT helpers ──────────────────────────────────────────────────────────────
 
@@ -53,6 +57,16 @@ function getSessionCookie(request) {
   return match ? match[1] : null;
 }
 
+// Every signed-in route reads its session here. A JWT from a 7donuts
+// Accounts sign-in (it carries `acct`) is also checked against the sign-outs
+// the hub has reported; older Battle.net-only sessions skip that read.
+async function sessionOf(request, env) {
+  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  if (!payload) return null;
+  if (payload.acct && await isSignedOut(env, payload)) return null;
+  return payload;
+}
+
 function setSessionCookie(token, clear = false) {
   const value  = clear ? '' : token;
   const maxAge = clear ? 0 : 60 * 60 * 24 * 7;
@@ -67,8 +81,20 @@ function bnetOAuthBase(region) {
 
 async function handleLogin(request, env) {
   const url     = new URL(request.url);
-  const region  = url.searchParams.get('region') || 'us';
+  const region  = ['us', 'eu', 'kr', 'tw'].includes(url.searchParams.get('region')) ? url.searchParams.get('region') : 'us';
   const isPopup = url.searchParams.get('popup') === '1';
+
+  // With 7donuts Accounts configured, sign-in goes through the hub, which
+  // signs the person in once for every 7donuts site and returns here with
+  // the same Battle.net id and a live token. See worker/hub.js.
+  if (hubOn(env)) {
+    const back = RETURN_PATHS.has(url.searchParams.get('return')) ? url.searchParams.get('return') : '/';
+    const hub = await startHubLogin(url, env, { region, popup: isPopup, prompt: url.searchParams.get('prompt') || '' });
+    const headers = new Headers({ Location: hub.location });
+    headers.append('Set-Cookie', hub.setCookie);
+    headers.append('Set-Cookie', `oauth_return=${encodeURIComponent(back)}; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/`);
+    return new Response(null, { status: 302, headers });
+  }
   const state   = crypto.randomUUID() + '|' + region + (isPopup ? '|popup' : '');
 
   const redirectUri = new URL('/auth/callback', url.origin).href;
@@ -99,6 +125,7 @@ async function handleCallback(request, env) {
   const origin = url.origin;
 
   const cookie      = request.headers.get('Cookie') || '';
+  if (hubOn(env) && isHubCallback(request)) return handleHubCallback(request, env, cookie);
   const cookieState = cookie.match(/(?:^|;\s*)oauth_state=([^;]+)/)?.[1];
   if (!code || !state || state !== cookieState) {
     return new Response('Invalid OAuth state', { status: 400 });
@@ -144,44 +171,77 @@ async function handleCallback(request, env) {
     env.SESSION_SECRET
   );
 
+  return finishSignIn(origin, cookie, isPopup, token);
+}
+
+// The last step of either sign-in: set the session and go back to the page
+// the member started from (or, in the popup, tell the opener and close).
+function finishSignIn(origin, cookie, isPopup, token, extraCookies = []) {
   if (isPopup) {
     // Return a minimal page that signals the opener and closes itself.
     const safeOrigin = JSON.stringify(origin);
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>Battle.net: Connected</title>
+<title>Battle.net: ${token ? 'Connected' : 'Not connected'}</title>
 <style>body{background:#0d0010;color:#c9a84c;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-size:1.1rem;}</style>
-</head><body><span>Connected ✓</span>
+</head><body><span>${token ? 'Connected ✓' : 'Sign-in cancelled'}</span>
 <script>
 try{window.opener.postMessage({type:'bnet_auth_complete'},${safeOrigin});}catch(e){}
 setTimeout(function(){window.close();},500);
 <\/script></body></html>`;
-    return new Response(html, {
-      headers: { 'Content-Type': 'text/html', 'Set-Cookie': setSessionCookie(token) },
-    });
+    const headers = new Headers({ 'Content-Type': 'text/html' });
+    if (token) headers.append('Set-Cookie', setSessionCookie(token));
+    for (const c of extraCookies) headers.append('Set-Cookie', c);
+    return new Response(html, { headers });
   }
 
   const back = decodeURIComponent(cookie.match(/(?:^|;\s*)oauth_return=([^;]+)/)?.[1] || '/');
   const headers = new Headers({ Location: origin + (RETURN_PATHS.has(back) ? back : '/') });
-  headers.append('Set-Cookie', setSessionCookie(token));
+  if (token) headers.append('Set-Cookie', setSessionCookie(token));
   headers.append('Set-Cookie', 'oauth_return=; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Path=/');
+  for (const c of extraCookies) headers.append('Set-Cookie', c);
   return new Response(null, { status: 302, headers });
 }
 
-async function handleLogout(request) {
+async function handleHubCallback(request, env, cookie) {
+  const origin = new URL(request.url).origin;
+  const done = await finishHubLogin(request, env);
+  if (!done.ok) {
+    // Cancelled at Battle.net or the hub: back where they were, still signed out.
+    if (done.reason === 'cancelled') return finishSignIn(origin, cookie, done.popup, null, [clearHubCookie]);
+    const why = done.reason === 'state' ? 'Invalid OAuth state' : 'Sign-in could not be completed';
+    return new Response(why, { status: done.status, headers: { 'Set-Cookie': clearHubCookie } });
+  }
+  if (env.USER_DATA) {
+    await env.USER_DATA.put('token:' + done.session.sub, done.token, { expirationTtl: done.expiresIn });
+  }
+  const token = await signJWT(done.session, env.SESSION_SECRET);
+  return finishSignIn(origin, cookie, done.popup, token, [clearHubCookie]);
+}
+
+async function handleLogout(request, env) {
   const url  = new URL(request.url);
   const back = RETURN_PATHS.has(url.searchParams.get('return')) ? url.searchParams.get('return') : '/';
+  let location = url.origin + back;
+
+  // A hub session: remember its sid as signed out here (so a copy of the
+  // cookie stops working too), then let the hub end its own session and tell
+  // Campfire and Tabard. The hint is what lets the hub skip asking.
+  const payload = await sessionOf(request, env);
+  if (payload && payload.acct && hubOn(env)) {
+    if (payload.sid) await markSignedOut(env, payload.sub, { sid: payload.sid, iat: Math.floor(Date.now() / 1000) });
+    location = await hubLogoutUrl(env, location);
+  }
   return new Response(null, {
     status: 302,
     headers: {
-      Location:     url.origin + back,
+      Location:     location,
       'Set-Cookie': setSessionCookie('', true),
     },
   });
 }
 
 async function handleApiUser(request, env) {
-  const token   = getSessionCookie(request);
-  const payload = await verifyJWT(token, env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
 
   return Response.json(
     { user: payload ? { sub: payload.sub, battletag: payload.battletag, region: payload.region || 'us' } : null },
@@ -268,7 +328,7 @@ const RAID_DIFF_MAP = { LFR: 'lfr', NORMAL: 'n', HEROIC: 'h', MYTHIC: 'm' };
 // ── Armory sync via Battle.net ────────────────────────────────────────────────
 
 async function handleGetArmory(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return new Response('Unauthorized', { status: 401 });
   if (!env.USER_DATA) return new Response('KV not configured', { status: 503 });
 
@@ -433,7 +493,7 @@ async function handleGetArmory(request, env) {
 // ── Battle.net character import ───────────────────────────────────────────────
 
 async function handleGetCharacters(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return new Response('Unauthorized', { status: 401 });
   if (!env.USER_DATA) return new Response('KV not configured', { status: 503 });
 
@@ -496,7 +556,7 @@ async function handleGetCharacters(request, env) {
 // and the site's task entries already carry the name.
 
 async function handleGetCollections(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return privateText('Unauthorized', 401);
   if (!env.USER_DATA) return privateJson({ unavailable: true });
 
@@ -625,13 +685,13 @@ async function readConsent(env, sub) {
 }
 
 async function handleGetConsent(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return privateText('Unauthorized', 401);
   return privateJson(await readConsent(env, payload.sub));
 }
 
 async function handlePutConsent(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return privateText('Unauthorized', 401);
   if (!env.USER_DATA) return privateText('KV not configured', 503);
 
@@ -663,7 +723,7 @@ const LEDGER_FORMATS = { PLW1: 1, PLW2: 2 };
 // should be one delete.
 
 async function handlePutLedger(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return privateText('Unauthorized', 401);
   if (!env.USER_DATA) return privateText('KV not configured', 503);
 
@@ -708,7 +768,7 @@ async function handlePutLedger(request, env) {
 }
 
 async function handleGetLedger(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return privateText('Unauthorized', 401);
   if (!env.USER_DATA) return privateJson({ unavailable: true });
   const raw = await env.USER_DATA.get('ledger:' + payload.sub);
@@ -716,7 +776,7 @@ async function handleGetLedger(request, env) {
 }
 
 async function handleDeleteLedger(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return privateText('Unauthorized', 401);
   if (!env.USER_DATA) return privateText('KV not configured', 503);
   await env.USER_DATA.delete('ledger:' + payload.sub);
@@ -943,7 +1003,7 @@ async function handleShareBind(request, env) {
 // ── Cloud data sync (KV) ─────────────────────────────────────────────────────
 
 async function handleGetData(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return new Response('Unauthorized', { status: 401 });
   if (!env.USER_DATA) return Response.json({ _sync_unavailable: true });
   const raw = await env.USER_DATA.get('user:' + payload.sub);
@@ -951,7 +1011,7 @@ async function handleGetData(request, env) {
 }
 
 async function handlePutData(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return new Response('Unauthorized', { status: 401 });
   if (!env.USER_DATA) return new Response('KV not configured', { status: 503 });
   const body = await request.json();
@@ -1137,7 +1197,7 @@ function storeUnavailable() {
 }
 
 async function sessionSub(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   return payload ? String(payload.sub) : null;
 }
 
@@ -1215,7 +1275,7 @@ async function handlePutList(request, env) {
 // theirs, and the Blizzard reads spend their token or this app's.
 
 async function foreverAuth(request, env) {
-  const payload = await verifyJWT(getSessionCookie(request), env.SESSION_SECRET);
+  const payload = await sessionOf(request, env);
   if (!payload) return null;
   return {
     sub: payload.sub,
@@ -1243,7 +1303,8 @@ export default {
 
     if (pathname === '/auth/login')    return handleLogin(request, env);
     if (pathname === '/auth/callback') return handleCallback(request, env);
-    if (pathname === '/auth/logout')   return handleLogout(request);
+    if (pathname === '/auth/logout')   return handleLogout(request, env);
+    if (pathname === '/auth/hub/logout' && request.method === 'POST') return handleHubBackchannel(request, env);
     if (pathname === '/api/user')      return handleApiUser(request, env);
     if (pathname.startsWith('/api/forever/')) return handleForever(pathname, request, env);
     if (pathname === '/api/armory')      return handleGetArmory(request, env);

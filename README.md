@@ -32,6 +32,8 @@ storage and merge logic can be tested without a DOM.
 | `js/data-forever.js` | The Forever catalogue: path, Legacy challenges, reputations, gear, PvP, recipes, collections. Every fact carries a confidence mark |
 | `js/forever.js` | Forever state (one `wow_mn_forever` key), its merge, milestones and Battle.net fill-in, and rendering. Pure rules on top, tested in `tests/forever.test.js` |
 | `js/forever-sync.js` | The Forever page's own sign-in strip, sync, Battle.net import and refresh, and the links to Campfire and Tabard |
+| `worker/hub.js` | The Agenda's side of 7donuts Accounts: hub sign-in, sign-out, and the sign-outs the hub reports. Off until configured |
+| `accounts/` | 7donuts Accounts, the shared sign-in hub for the Agenda, Campfire and Tabard. Its own worker; see `accounts/README.md` |
 | `worker/forever.js` | `/api/forever/*`: the plan store, Blizzard's Forever API, the Campfire lookup, and the digest `/api/share/forever` serves. Tested in `tests/forever-worker.test.js` |
 
 ## Where state actually lives
@@ -270,12 +272,25 @@ Tabard reads a summary through `/api/share/forever`, gated on the
 `forever.plan` consent switch like every other share scope; see
 `INTEGRATION.md`.
 
+## One account for every site
+
+With `ACCOUNTS_URL` and `ACCOUNTS_CLIENT_SECRET` set, sign-in goes through
+7donuts Accounts (`accounts/`), so a member signed in on Campfire or Tabard
+arrives here already signed in, and signing out of one signs out of all of
+them in that browser. The hub hands back the same Battle.net account id this
+site has always keyed data by, plus a live Battle.net token stored at
+`token:<sub>` as before, so nothing downstream changes. The JWT gains `acct`
+and `sid`; `sessionOf()` in `_worker.js` rejects one the hub has since
+reported signed out (KV `signout:<sub>`, kept eight days). Unset, everything
+works exactly as it did. Setup: `accounts/README.md`.
+
 ## Configuration
 
 Served from `agenda.7donuts.dev`.
 
 Worker secrets: `BNET_CLIENT_ID`, `BNET_CLIENT_SECRET`, `SESSION_SECRET`, and
-`AGENDA_SERVICE_TOKEN`. KV namespace `USER_DATA`.
+`AGENDA_SERVICE_TOKEN`; optionally `ACCOUNTS_URL` and `ACCOUNTS_CLIENT_SECRET`
+(see above). KV namespace `USER_DATA`.
 
 `AGENDA_SERVICE_TOKEN` is shared with Tabard at `tabard.7donuts.dev`, which
 must hold the identical value in its own `AGENDA_SERVICE_TOKEN` secret and

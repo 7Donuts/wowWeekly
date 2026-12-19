@@ -40,3 +40,22 @@ jobs:
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # 7donuts Accounts (accounts/), the sign-in hub for the Agenda, Campfire
+  # and Tabard. Its own worker with its own config, in its own job so that a
+  # problem here (a token without rights to the accounts.7donuts.dev custom
+  # domain, say) never holds up the Agenda's deploy. The hub's secrets are set
+  # once with tools/accounts-setup.sh; without them it answers 503 and the
+  # sites keep their own sign-in.
+  deploy-accounts:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy the accounts hub
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy --config accounts/wrangler.jsonc
