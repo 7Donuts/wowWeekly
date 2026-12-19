@@ -27,6 +27,10 @@ storage and merge logic can be tested without a DOM.
 | `js/ledger.js` | The Party Ledger addon bridge inbound, and the merge rules every automatic source goes through |
 | `js/ledger-out.js` | The other half of that bridge: the member's list, handed to the addon |
 | `js/sync.js` | Cross-device sync against KV |
+| `forever.html`, `forever.css` | The WoW: Forever level 60 companion. Its own look (Campfire's), not a theme of `midnight.css` |
+| `img/forever/` | Campfire's textures, Blizzard fan site kit art and class renders, used only by the Forever page. Provenance in its README |
+| `js/data-forever.js` | The Forever catalogue: path, Legacy challenges, reputations, gear, PvP, recipes, collections. Every fact carries a confidence mark |
+| `js/forever.js` | Forever state (one `wow_mn_forever` key, so the Agenda's sync carries it) and rendering. Pure rules on top, tested in `tests/forever.test.js` |
 
 ## Where state actually lives
 
@@ -193,6 +197,31 @@ There is deliberately no endpoint that answers "what does the guild think of
 player X". Party Ledger records what *you* thought of people and keeps no
 pooled reputation; building one would make the guild answerable for a record on
 people who never agreed to be in it. See `INTEGRATION.md`.
+
+## The Forever companion
+
+`/forever` is a separate page for WoW: Forever characters at level 60, and it
+deliberately shares nothing with the retail tracker but the icon font and the
+storage prefix. It wears Campfire's vanilla look (wood, leather, parchment,
+red buttons, Cinzel over Alegreya), because Forever is Campfire's game. Forever has no weekly checklist in the retail sense; what a
+60 needs is a plan (reputations, recipes, Tier 0.5, Legacy challenges) that
+lasts for months, so the page tracks standings and goals rather than resets.
+
+The catalogue is facts about a game still adding content, and a wrong recipe
+source costs a member real gold. So every entry in `js/data-forever.js` says
+how sure it is: `forever` (confirmed for Forever), `classic` (1.12 behaviour
+assumed to carry over) or `check` (sources disagree). The page draws the
+mark. When a content release lands, the raid table, the Legacy list and the
+"not in the game yet" notes go stale first.
+
+Ids in the catalogue are what ticks are stored under. Change a title freely;
+never change an id. `tests/forever.test.js` fails on a duplicate id, because
+two entries sharing one share a checkbox.
+
+The page does not load `js/sync.js`. Sync decides which keys the D1 store
+owns through `state.js`, and a page that has not asked the server that
+question would push a second opinion into the blob. Its one key rides the
+Agenda's normal sync instead, the next time the member opens the Agenda.
 
 ## Configuration
 

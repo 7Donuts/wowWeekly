@@ -16,8 +16,14 @@ const { makeD1 } = require('./d1');
 const TOKEN = 'test-service-token';
 const SUB = 'sub-abc';
 const CHAR = 'Kaelthas@area-52';
-const WEEK = '2026-09-01';
-const IN_WEEK = Math.floor(Date.parse('2026-09-03T20:00:00Z') / 1000);
+// The worker files observations under the reset week they happened in and
+// reports the current one, so a fixed date here stops matching once that
+// week is over. Take the week from the worker's own rule, and a moment that
+// is inside it and already past.
+const { DEFAULT_RESET_ANCHOR, weekKeyFor, weekStartMs } = require('../worker/merge.js');
+const NOW_MS = Date.now();
+const WEEK = weekKeyFor(DEFAULT_RESET_ANCHOR, NOW_MS);
+const IN_WEEK = Math.floor(Math.max(weekStartMs(DEFAULT_RESET_ANCHOR, NOW_MS), NOW_MS - 60000) / 1000);
 
 let worker, signJWT;
 test.before(async () => {
@@ -330,6 +336,6 @@ test('the weeks endpoint answers what the blob design could not', async () => {
   const body = await (await call(env, '/api/weeks', asMember(env))).json();
   assert.deepEqual(body.weeks, [
     { week: WEEK, tasks: 2, done: 2 },
-    { week: '2026-08-25', tasks: 1, done: 1 },
+    { week: weekKeyFor(DEFAULT_RESET_ANCHOR, IN_WEEK * 1000 - 7 * 86400000), tasks: 1, done: 1 },
   ]);
 });

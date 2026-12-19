@@ -1833,6 +1833,43 @@ body:not(.light-mode)::before {
 /* ph */
 .ph.ph-moon-stars:before{content:"\e58e"}.ph.ph-flying-saucer:before{content:"\eb4a"}.ph.ph-knife:before{content:"\e636"}.ph.ph-paw-print:before{content:"\e648"}.ph.ph-snowflake:before{content:"\e5aa"}.ph.ph-yin-yang:before{content:"\e92a"}
 .ph-fill.ph-moon-stars:before{content:"\e58e"}.ph-fill.ph-flying-saucer:before{content:"\eb4a"}.ph-fill.ph-knife:before{content:"\e636"}.ph-fill.ph-paw-print:before{content:"\e648"}.ph-fill.ph-snowflake:before{content:"\e5aa"}.ph-fill.ph-yin-yang:before{content:"\e92a"}
+/* Glyphs added for forever.html (the Forever page carries its own copy of these rules; see forever.css). */
+.ph.ph-anchor:before { content: "\e514"; }
+.ph-fill.ph-anchor:before { content: "\e514"; }
+.ph.ph-beer-stein:before { content: "\eb62"; }
+.ph-fill.ph-beer-stein:before { content: "\eb62"; }
+.ph.ph-bird:before { content: "\e72c"; }
+.ph-fill.ph-bird:before { content: "\e72c"; }
+.ph.ph-bug:before { content: "\e5f4"; }
+.ph-fill.ph-bug:before { content: "\e5f4"; }
+.ph.ph-cards:before { content: "\e0f8"; }
+.ph-fill.ph-cards:before { content: "\e0f8"; }
+.ph.ph-castle-turret:before { content: "\e9d0"; }
+.ph-fill.ph-castle-turret:before { content: "\e9d0"; }
+.ph.ph-drop:before { content: "\e210"; }
+.ph-fill.ph-drop:before { content: "\e210"; }
+.ph.ph-fire:before { content: "\e242"; }
+.ph-fill.ph-fire:before { content: "\e242"; }
+.ph.ph-fish:before { content: "\e728"; }
+.ph-fill.ph-fish:before { content: "\e728"; }
+.ph.ph-flag-banner:before { content: "\e622"; }
+.ph-fill.ph-flag-banner:before { content: "\e622"; }
+.ph.ph-game-controller:before { content: "\e26e"; }
+.ph-fill.ph-game-controller:before { content: "\e26e"; }
+.ph.ph-gift:before { content: "\e276"; }
+.ph-fill.ph-gift:before { content: "\e276"; }
+.ph.ph-horse:before { content: "\e2b0"; }
+.ph-fill.ph-horse:before { content: "\e2b0"; }
+.ph.ph-map-pin:before { content: "\e316"; }
+.ph-fill.ph-map-pin:before { content: "\e316"; }
+.ph.ph-mask-happy:before { content: "\e9f4"; }
+.ph-fill.ph-mask-happy:before { content: "\e9f4"; }
+.ph.ph-music-notes:before { content: "\e340"; }
+.ph-fill.ph-music-notes:before { content: "\e340"; }
+.ph.ph-shield-star:before { content: "\ec34"; }
+.ph-fill.ph-shield-star:before { content: "\ec34"; }
+.ph.ph-wind:before { content: "\e5d2"; }
+.ph-fill.ph-wind:before { content: "\e5d2"; }
 .ph.ph-arrow-counter-clockwise:before{content:"\e038"}.ph.ph-arrow-down:before{content:"\e03e"}.ph.ph-arrow-left:before{content:"\e058"}.ph.ph-arrow-right:before{content:"\e06c"}
 .ph.ph-arrow-square-out:before{content:"\e5de"}.ph.ph-arrow-u-up-left:before{content:"\e08a"}.ph.ph-arrow-up:before{content:"\e08e"}.ph.ph-arrows-clockwise:before{content:"\e094"}
 .ph.ph-arrows-down-up:before{content:"\e098"}.ph.ph-axe:before{content:"\e9fc"}.ph.ph-backpack:before{content:"\e922"}.ph.ph-book-open-text:before{content:"\e8f2"}
