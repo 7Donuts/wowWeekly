@@ -9,6 +9,18 @@
 ------------------------------------------- */
 const VERSIONS = [
   {
+    version: 'v3.3.0',
+    date: 'December 19, 2026',
+    summary: 'A WoW: Forever level 60 companion: goals, reputations, Legacy Points, gearing, PvP, recipes and collections, in Tabard\'s classic look',
+    entries: [
+      { type: 'new', text: 'The Forever companion, at /forever', detail: 'A separate page for WoW: Forever characters at level 60. It covers the path from 60 to raid-ready, every reputation worth grinding, the Tier 0 and Tier 0.5 route, pre-raid lists for all nine classes, the raids that are actually live (Onyxia, Hyjal Summit, Barrow Deeps), the season-based PvP ladder, world-drop and reputation recipes, the fishing contest, pets, toys, mounts and the side quests and secrets worth doing.' },
+      { type: 'new', text: 'Goals you choose, per character', detail: 'Press Goal on anything on the page (a reputation, a recipe, a pet, a BiS piece) to pin it to that character\'s list, or write your own. A goal that points at something reads its state, so ticking the recipe and ticking the goal are the same act.' },
+      { type: 'new', text: 'Legacy Points tracked account-wide', detail: 'All 65 launch challenges, the reward track (toy, pet, tabard, mount) and the three perk trees. Legacy ticks are shared by every Forever character on the page, the way the game counts them.' },
+      { type: 'improve', text: 'Every fact carries a confidence mark', detail: 'Forever (confirmed for Forever), Classic (1.12 behaviour assumed to carry over) or Verify (sources disagree). Forever is still adding content, and a wrong guess about a recipe source costs real gold.' },
+      { type: 'improve', text: 'It syncs the way the rest of the Agenda does', detail: 'The plan is one wow_mn_ key, so a member signed in on the Agenda gets it on their other devices the next time they open the Agenda. There is also a backup string for moving it by hand.' },
+    ]
+  },
+  {
     version: 'v3.2.0',
     date: 'September 3, 2026',
     summary: 'Seven Season 2 tasks added after a pass over the live Icy Veins guides: bonus rolls, Vault tokens, tier set, Sparks, the extra Catalyst charge, the world boss rotation and the Trading Post',
